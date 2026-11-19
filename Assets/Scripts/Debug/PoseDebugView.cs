@@ -12,6 +12,7 @@ namespace PostureCheck
         [SerializeField] FrontCamera frontCamera;
         [SerializeField] PoseTracker poseTracker;
         [SerializeField] Measure measure;
+        [SerializeField] PoseGuide poseGuide;
         [Range(0, 1)] [SerializeField] float visibilityThreshold = 0.6f;
         [SerializeField] float dotSize = 16f;
 
@@ -105,7 +106,10 @@ namespace PostureCheck
                     $"{(measure.IsSideways ? " SIDEWAYS" : "")}, near {measure.NearEar}, head fwd {Raw(MeasureKind.HeadForward)}" +
                     (measure.Head.OutOfRange ? " OUT" : "") +
                     $"\nBody: {(measure.BodyInView ? "in view" : "not in view")}, hint {measure.Hint}\n{measure.BodyDebug}" +
-                    SessionText());
+                    SessionText()) +
+                (poseGuide != null && poseGuide.Current != null
+                    ? $"\n{poseGuide.DebugText}\n  matched {poseGuide.Matched}, hold {poseGuide.HoldProgress:P0}"
+                    : "");
         }
 
         string Raw(MeasureKind kind)

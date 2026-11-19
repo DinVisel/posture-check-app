@@ -453,6 +453,7 @@ GameObject:
   - component: {fileID: 1640492058}
   - component: {fileID: 1640492057}
   - component: {fileID: 1640492056}
+  - component: {fileID: 1640492060}
   m_Layer: 0
   m_Name: App
   m_TagString: Untagged
@@ -475,6 +476,7 @@ MonoBehaviour:
   frontCamera: {fileID: 1640492049}
   poseTracker: {fileID: 1640492048}
   measure: {fileID: 1640492053}
+  poseGuide: {fileID: 1640492060}
   visibilityThreshold: 0.6
   dotSize: 16
 --- !u!114 &1640492048
@@ -595,9 +597,11 @@ MonoBehaviour:
   measure: {fileID: 1640492053}
   floorStar: {fileID: 1640492058}
   mascot: {fileID: 1640492057}
+  poseGuide: {fileID: 1640492060}
   startScreen: {fileID: 1640492056}
   sceneCamera: {fileID: 330585545}
   skipFloorScanInEditor: 0
+  starWaitSeconds: 6
 --- !u!114 &1640492055
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -673,6 +677,23 @@ MonoBehaviour:
   stillSeconds: 1
   stillRate: 0.15
   maxTurnErrorDeg: 45
+--- !u!114 &1640492060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640492046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c93c8451e71ee234cb18cc92f3acd978, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PostureCheck.PoseGuide
+  frontCamera: {fileID: 1640492049}
+  pose: {fileID: 1640492052}
+  thickness: 0.018
+  graceSeconds: 0.4
+  ringSize: 0.16
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

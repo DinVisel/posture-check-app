@@ -23,7 +23,46 @@ namespace PostureCheck
             public string ui = "#9E9E9E";
             public string postureLine = "#FFFFFF";
             public string postureLineOutOfRange = "#FF8C00";
+            public string ghost = "#FFFFFF80";
+            public string ghostMatched = "#4CD964E6";
         }
+
+        /// <summary>One limb segment's target angle in a guided pose (see <see cref="PoseGuide.Segment"/>).</summary>
+        [Serializable]
+        public class PoseTarget
+        {
+            /// <summary>leftUpperArm, leftForearm, rightUpperArm, rightForearm, leftThigh, leftShin, rightThigh or rightShin.</summary>
+            public string segment;
+            /// <summary>Degrees from hanging straight down: 0 = down, 90 = straight out to the side, 180 = straight up.</summary>
+            public float angleDeg;
+        }
+
+        /// <summary>A guided pose: the mascot's line, the target limb angles and how long to hold it.</summary>
+        [Serializable]
+        public class PoseSettings
+        {
+            public string id = "pose";
+            /// <summary>Key of the mascot's line in "lines".</summary>
+            public string line = "";
+            public float holdSeconds = 3f;
+            public float toleranceDeg = 25f;
+            /// <summary>Seconds in view before the pose is skipped.</summary>
+            public float timeoutSeconds = 20f;
+            public PoseTarget[] targets = Array.Empty<PoseTarget>();
+        }
+
+        static PoseTarget T(string segment, float angle) => new() { segment = segment, angleDeg = angle };
+
+        static PoseSettings[] DefaultPoses() => new[]
+        {
+            new PoseSettings { id = "airplane", line = "poses.airplane", targets = new[]
+                { T("leftUpperArm", 90), T("leftForearm", 90), T("rightUpperArm", 90), T("rightForearm", 90) } },
+            new PoseSettings { id = "reachUp", line = "poses.reachUp", targets = new[]
+                { T("leftUpperArm", 180), T("leftForearm", 180), T("rightUpperArm", 180), T("rightForearm", 180) } },
+            new PoseSettings { id = "star", line = "poses.star", targets = new[]
+                { T("leftUpperArm", 135), T("leftForearm", 135), T("rightUpperArm", 135), T("rightForearm", 135),
+                  T("leftThigh", 20), T("rightThigh", 20) } },
+        };
 
         [Serializable]
         public class AssetSettings
@@ -81,6 +120,7 @@ namespace PostureCheck
         public AssetSettings assets = new();
         public ThresholdSettings thresholds = new();
         public MeasurementSettings measurement = new();
+        public PoseSettings[] poses = DefaultPoses();
         public CameraSettings camera = new();
 
         // JsonUtility cannot read a dictionary, so "lines" is parsed separately.
@@ -110,6 +150,13 @@ namespace PostureCheck
             ["side.holdStill"] = "Stand still and look straight ahead!",
             ["side.tryAgain"] = "Oops, you moved! Let's try once more.",
             ["side.done"] = "Super! All done for now.",
+            ["poses.faceMe"] = "Turn to face me again!",
+            ["poses.airplane"] = "Be an airplane! Arms out wide.",
+            ["poses.reachUp"] = "Reach up to the sky!",
+            ["poses.star"] = "Make a big star! Arms and legs wide.",
+            ["poses.hold"] = "Hold it...",
+            ["poses.great"] = "Great pose!",
+            ["poses.next"] = "Let's try the next one.",
         };
 
         static AppConfig s_Current;
@@ -130,6 +177,8 @@ namespace PostureCheck
         public Color UiColor => ParseColor(colors.ui, new Color(0.62f, 0.62f, 0.62f));
         public Color PostureLineColor => ParseColor(colors.postureLine, Color.white);
         public Color PostureLineOutOfRangeColor => ParseColor(colors.postureLineOutOfRange, new Color(1f, 0.55f, 0f));
+        public Color GhostColor => ParseColor(colors.ghost, new Color(1f, 1f, 1f, 0.5f));
+        public Color GhostMatchedColor => ParseColor(colors.ghostMatched, new Color(0.3f, 0.85f, 0.4f, 0.9f));
 
         /// <summary>Loads an image from StreamingAssets/Content; null if missing.</summary>
         public static Texture2D LoadContentImage(string fileName)

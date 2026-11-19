@@ -10,7 +10,23 @@ namespace PostureCheck
     /// </summary>
     public class FlowController : MonoBehaviour
     {
-        public enum State { Start, FloorScan, TurnPhone, Setup, ScanFront, ScanSide, Done }
+        public enum State { Start, FloorScan, TurnPhone, Setup, ScanFront, ScanSide, Poses, Done }
+
+        /// <summary>How one guided pose went.</summary>
+        public readonly struct PoseResult
+        {
+            public readonly string id;
+            public readonly bool held;
+            /// <summary>Active seconds until it was held (or until it was skipped).</summary>
+            public readonly float seconds;
+
+            public PoseResult(string id, bool held, float seconds)
+            {
+                this.id = id;
+                this.held = held;
+                this.seconds = seconds;
+            }
+        }
 
         [SerializeField] FloorScanner floorScanner;
         [SerializeField] TurnTracker turnTracker;
@@ -18,6 +34,7 @@ namespace PostureCheck
         [SerializeField] Measure measure;
         [SerializeField] FloorStar floorStar;
         [SerializeField] Mascot mascot;
+        [SerializeField] PoseGuide poseGuide;
         [SerializeField] StartScreen startScreen;
         [Tooltip("The scene camera; switched off while the AR camera draws the back camera image.")]
         [SerializeField] Camera sceneCamera;
@@ -38,6 +55,10 @@ namespace PostureCheck
         readonly System.Collections.Generic.Dictionary<MeasureKind, MeasureValue> m_Results = new();
         /// <summary>Every finished measurement of this check (shown to parents in Phase 3).</summary>
         public System.Collections.Generic.IReadOnlyDictionary<MeasureKind, MeasureValue> Results => m_Results;
+
+        readonly System.Collections.Generic.List<PoseResult> m_PoseResults = new();
+        /// <summary>How each guided pose went, in order.</summary>
+        public System.Collections.Generic.IReadOnlyList<PoseResult> PoseResults => m_PoseResults;
 
         public State Current { get; private set; }
         /// <summary>The scanned floor in the front camera's view; not valid if the scan was skipped.</summary>
@@ -81,7 +102,11 @@ namespace PostureCheck
                                  AppConfig.Current.measurement.sideTurnTimeoutSeconds);
             LogResults();
 
-            // Guided poses and walking come next (Phase 2 steps 2.4–2.6); until then the live line stays on.
+            // Guided poses: facing the camera again, copy the ghost and hold it.
+            measure.SideView = false;
+            yield return RunPoses();
+
+            // Walking comes next (Phase 2 step 2.6); until then the live line stays on.
             while (true)
             {
                 Current = measure.BodyInView ? State.Done : State.Setup;
@@ -133,6 +158,41 @@ namespace PostureCheck
 
             foreach (var kind in kinds)
                 m_Results[kind] = session != null && session.Results.TryGetValue(kind, out var v) ? v : MeasureValue.CouldNotMeasure;
+        }
+
+        /// <summary>
+        /// Each pose from config.json in turn: the mascot names it, the ghost shows it on the child's body,
+        /// and the ring fills while the child holds it. A pose not held within its time limit is skipped.
+        /// Out of view or sideways pauses the pose (the timer resets, the time limit stops).
+        /// </summary>
+        IEnumerator RunPoses()
+        {
+            foreach (var p in AppConfig.Current.poses ?? System.Array.Empty<AppConfig.PoseSettings>())
+            {
+                if (p == null) continue;
+                poseGuide.Begin(p);
+                float active = 0f;
+                while (!poseGuide.Held && active < p.timeoutSeconds)
+                {
+                    bool inView = measure.BodyInView;
+                    bool facing = inView && !measure.IsSideways;
+                    Current = inView ? State.Poses : State.Setup;
+                    poseGuide.Paused = !facing;
+                    if (facing) active += Time.deltaTime;
+                    mascot.Say(!inView ? HintLine(measure.Hint)
+                             : !facing ? L("poses.faceMe")
+                             : poseGuide.Matched ? L("poses.hold")
+                             : L(p.line));
+                    yield return null;
+                }
+
+                bool held = poseGuide.Held;
+                poseGuide.End();
+                m_PoseResults.Add(new PoseResult(p.id, held, active));
+                Debug.Log($"Flow: pose {p.id} {(held ? "held" : "skipped")} after {active:0.0} s");
+                mascot.Say(held ? L("poses.great") : L("poses.next"));
+                yield return new WaitForSeconds(1.5f);
+            }
         }
 
         /// <summary>Front scan: wait for the child to stand on the star, but not forever, since the star may be a little off.</summary>

@@ -5,7 +5,9 @@
   "colors": {
     "ui": "#9E9E9E",
     "postureLine": "#FFFFFF",
-    "postureLineOutOfRange": "#FF8C00"
+    "postureLineOutOfRange": "#FF8C00",
+    "ghost": "#FFFFFF80",
+    "ghostMatched": "#4CD964E6"
   },
 
   "assets": {
@@ -36,8 +38,60 @@
     "side.turn": "Now turn sideways, like you are walking past me!",
     "side.holdStill": "Stand still and look straight ahead!",
     "side.tryAgain": "Oops, you moved! Let's try once more.",
-    "side.done": "Super! All done for now."
+    "side.done": "Super! All done for now.",
+    "poses.faceMe": "Turn to face me again!",
+    "poses.airplane": "Be an airplane! Arms out wide.",
+    "poses.reachUp": "Reach up to the sky!",
+    "poses.star": "Make a big star! Arms and legs wide.",
+    "poses.hold": "Hold it...",
+    "poses.great": "Great pose!",
+    "poses.next": "Let's try the next one."
   },
+
+  "poses": [
+    {
+      "_note": "Placeholder poses. Angles are degrees from hanging down: 0 = down, 90 = out to the side, 180 = straight up. Segments: leftUpperArm, leftForearm, rightUpperArm, rightForearm, leftThigh, leftShin, rightThigh, rightShin. 'line' is a key in 'lines'.",
+      "id": "airplane",
+      "line": "poses.airplane",
+      "holdSeconds": 3.0,
+      "toleranceDeg": 25.0,
+      "timeoutSeconds": 20.0,
+      "targets": [
+        { "segment": "leftUpperArm", "angleDeg": 90 },
+        { "segment": "leftForearm", "angleDeg": 90 },
+        { "segment": "rightUpperArm", "angleDeg": 90 },
+        { "segment": "rightForearm", "angleDeg": 90 }
+      ]
+    },
+    {
+      "id": "reachUp",
+      "line": "poses.reachUp",
+      "holdSeconds": 3.0,
+      "toleranceDeg": 25.0,
+      "timeoutSeconds": 20.0,
+      "targets": [
+        { "segment": "leftUpperArm", "angleDeg": 180 },
+        { "segment": "leftForearm", "angleDeg": 180 },
+        { "segment": "rightUpperArm", "angleDeg": 180 },
+        { "segment": "rightForearm", "angleDeg": 180 }
+      ]
+    },
+    {
+      "id": "star",
+      "line": "poses.star",
+      "holdSeconds": 3.0,
+      "toleranceDeg": 25.0,
+      "timeoutSeconds": 20.0,
+      "targets": [
+        { "segment": "leftUpperArm", "angleDeg": 135 },
+        { "segment": "leftForearm", "angleDeg": 135 },
+        { "segment": "rightUpperArm", "angleDeg": 135 },
+        { "segment": "rightForearm", "angleDeg": 135 },
+        { "segment": "leftThigh", "angleDeg": 20 },
+        { "segment": "rightThigh", "angleDeg": 20 }
+      ]
+    }
+  ],
 
   "thresholds": {
     "_note": "Placeholder values, not clinically checked.",
