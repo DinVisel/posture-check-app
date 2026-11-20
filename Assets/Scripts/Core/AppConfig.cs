@@ -68,7 +68,22 @@ namespace PostureCheck
         public class AssetSettings
         {
             public string mascotIdle = "mascot_idle.png";
+            /// <summary>Mood images; empty or missing = use the idle image.</summary>
+            public string mascotCopying = "";
+            public string mascotHappy = "";
+            public string mascotWaving = "";
             public string floorMarker = "floor_marker.png";
+        }
+
+        [Serializable]
+        public class MascotSettings
+        {
+            /// <summary>The mascot's tilt is the child's tilt times this, so small tilts are easy to see.</summary>
+            public float copyGain = 2f;
+            /// <summary>Largest tilt the mascot copies, in degrees.</summary>
+            public float copyMaxDeg = 20f;
+            /// <summary>How quickly the mascot follows (seconds; the live values are already smoothed).</summary>
+            public float copyFollowSeconds = 0.15f;
         }
 
         [Serializable]
@@ -118,6 +133,7 @@ namespace PostureCheck
         public string mascotName = "Mascot";
         public ColorSettings colors = new();
         public AssetSettings assets = new();
+        public MascotSettings mascot = new();
         public ThresholdSettings thresholds = new();
         public MeasurementSettings measurement = new();
         public PoseSettings[] poses = DefaultPoses();

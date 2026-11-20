@@ -13,7 +13,18 @@
   "assets": {
     "_note": "Image files in StreamingAssets/Content. Replace a file with the same name, or change the name here.",
     "mascotIdle": "mascot_idle.png",
+    "_moodNote": "Mood images; leave empty to use the idle image.",
+    "mascotCopying": "",
+    "mascotHappy": "",
+    "mascotWaving": "",
     "floorMarker": "floor_marker.png"
+  },
+
+  "mascot": {
+    "_note": "While copying, the mascot tilts by the child's shoulder/hip tilt times copyGain, up to copyMaxDeg.",
+    "copyGain": 2.0,
+    "copyMaxDeg": 20.0,
+    "copyFollowSeconds": 0.15
   },
 
   "lines": {

@@ -6,7 +6,7 @@ namespace PostureCheck
     /// <summary>
     /// Runs the check's states in order: start screen → floor scan (back camera) → turn the phone →
     /// setup (hints until the whole body is in view, star on the floor) → front scan (posture line,
-    /// front measurements over a still window) → side scan (turn sideways, head forward) → done.
+    /// front measurements over a still window, mascot copying the tilt) → side scan (turn sideways, head forward) → done.
     /// </summary>
     public class FlowController : MonoBehaviour
     {
@@ -71,6 +71,7 @@ namespace PostureCheck
 
             Current = State.Start;
             mascot.SetVisible(true);
+            mascot.SetMood(Mascot.Mood.Waving);
             mascot.Say(L("start.greeting"));
             yield return startScreen.Run();
             mascot.SetVisible(false);
@@ -93,8 +94,16 @@ namespace PostureCheck
 
             frontCamera.Begin();
             mascot.SetVisible(true);
-            // Front: the child stands still on the star.
+            // Front: the child stands still on the star while the mascot copies their shoulders and hips.
+            mascot.CopyMirrored = frontCamera.MirrorDisplay;
+            mascot.CopyFrom = measure;
+            mascot.SetMood(Mascot.Mood.Copying);
             yield return RunScan(State.ScanFront, FrontKinds, FrontNotReady, "front", giveUpSeconds: 0f);
+            mascot.CopyFrom = null;
+            mascot.SetMood(Mascot.Mood.Happy);
+            mascot.Say(L("front.done"));
+            yield return new WaitForSeconds(1.5f);
+            mascot.SetMood(Mascot.Mood.Idle);
 
             // Side: the child turns sideways and stands still.
             measure.SideView = true;
@@ -107,6 +116,7 @@ namespace PostureCheck
             yield return RunPoses();
 
             // Walking comes next (Phase 2 step 2.6); until then the live line stays on.
+            mascot.SetMood(Mascot.Mood.Happy);
             while (true)
             {
                 Current = measure.BodyInView ? State.Done : State.Setup;
@@ -190,8 +200,10 @@ namespace PostureCheck
                 poseGuide.End();
                 m_PoseResults.Add(new PoseResult(p.id, held, active));
                 Debug.Log($"Flow: pose {p.id} {(held ? "held" : "skipped")} after {active:0.0} s");
+                mascot.SetMood(held ? Mascot.Mood.Happy : Mascot.Mood.Idle);
                 mascot.Say(held ? L("poses.great") : L("poses.next"));
                 yield return new WaitForSeconds(1.5f);
+                mascot.SetMood(Mascot.Mood.Idle);
             }
         }
 
