@@ -17,6 +17,7 @@
     "mascotCopying": "",
     "mascotHappy": "",
     "mascotWaving": "",
+    "steppingStone": "",
     "floorMarker": "floor_marker.png"
   },
 
@@ -56,7 +57,11 @@
     "poses.star": "Make a big star! Arms and legs wide.",
     "poses.hold": "Hold it...",
     "poses.great": "Great pose!",
-    "poses.next": "Let's try the next one."
+    "poses.next": "Let's try the next one.",
+    "walk.toStart": "Go back to the star!",
+    "walk.towardMe": "Walk to me on the stones!",
+    "walk.back": "Now walk back to the star!",
+    "walk.done": "You walked like a pro!"
   },
 
   "poses": [
@@ -116,6 +121,9 @@
     "_headNote": "Head forward: ear's horizontal distance in front of the shoulder divided by torso length (side view).",
     "headForwardMax": 0.15,
     "headForwardMargin": 0.02,
+    "_footNote": "Foot angle to the walking direction while walking: positive = toes out, negative = toes in.",
+    "footAngleMinDeg": -5.0,
+    "footAngleMaxDeg": 20.0,
     "smoothingSeconds": 0.5,
     "minVisibility": 0.6
   },
@@ -130,6 +138,19 @@
     "_sideNote": "Sideways when shoulder width on screen is below this fraction of torso length.",
     "sideMaxShoulderRatio": 0.35,
     "sideTurnTimeoutSeconds": 20.0
+  },
+
+  "walk": {
+    "_note": "Stones run from the star towards the phone. Only walks towards the phone are measured; the child walks back to the star in between. Speeds are path lengths per second.",
+    "stones": 4,
+    "pathFraction": 0.5,
+    "stoneSizeOfPath": 0.22,
+    "passes": 3,
+    "minStepsPerFoot": 2,
+    "timeoutSeconds": 60.0,
+    "stanceSpeed": 0.35,
+    "swingSpeed": 0.8,
+    "stanceSampleSeconds": 0.5
   },
 
   "camera": {

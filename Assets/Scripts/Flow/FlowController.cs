@@ -6,11 +6,12 @@ namespace PostureCheck
     /// <summary>
     /// Runs the check's states in order: start screen → floor scan (back camera) → turn the phone →
     /// setup (hints until the whole body is in view, star on the floor) → front scan (posture line,
-    /// front measurements over a still window, mascot copying the tilt) → side scan (turn sideways, head forward) → done.
+    /// front measurements over a still window, mascot copying the tilt) → side scan (turn sideways, head forward) →
+    /// guided poses → walking check on stepping stones (foot angle) → done.
     /// </summary>
     public class FlowController : MonoBehaviour
     {
-        public enum State { Start, FloorScan, TurnPhone, Setup, ScanFront, ScanSide, Poses, Done }
+        public enum State { Start, FloorScan, TurnPhone, Setup, ScanFront, ScanSide, Poses, Walk, Done }
 
         /// <summary>How one guided pose went.</summary>
         public readonly struct PoseResult
@@ -35,6 +36,7 @@ namespace PostureCheck
         [SerializeField] FloorStar floorStar;
         [SerializeField] Mascot mascot;
         [SerializeField] PoseGuide poseGuide;
+        [SerializeField] WalkCheck walkCheck;
         [SerializeField] StartScreen startScreen;
         [Tooltip("The scene camera; switched off while the AR camera draws the back camera image.")]
         [SerializeField] Camera sceneCamera;
@@ -115,14 +117,45 @@ namespace PostureCheck
             measure.SideView = false;
             yield return RunPoses();
 
-            // Walking comes next (Phase 2 step 2.6); until then the live line stays on.
+            // Walking: towards the phone on the stepping stones and back, a few times.
+            yield return RunWalk();
+            LogResults();
+
+            // Results go to the parent screens in Phase 3; until then the live line stays on.
+            Current = State.Done;
             mascot.SetMood(Mascot.Mood.Happy);
-            while (true)
+            mascot.Say(L("walk.done"));
+            while (true) yield return null;
+        }
+
+        /// <summary>
+        /// The walking check: stones from the star towards the phone; the child walks to the phone, back to the
+        /// star, and again. Only the feet need to be in view (the head leaves the top near the phone).
+        /// The time limit runs only while the feet are in view; then the foot angles are what was measured.
+        /// </summary>
+        IEnumerator RunWalk()
+        {
+            mascot.SetMood(Mascot.Mood.Idle);
+            walkCheck.Begin(Floor);
+            float active = 0f;
+            while (walkCheck.Current != WalkCheck.Phase.Done && active < AppConfig.Current.walk.timeoutSeconds)
             {
-                Current = measure.BodyInView ? State.Done : State.Setup;
-                mascot.Say(Current == State.Setup ? HintLine(measure.Hint) : L("side.done"));
+                bool feet = walkCheck.FeetVisible;
+                Current = feet ? State.Walk : State.Setup;
+                if (feet) active += Time.deltaTime;
+                mascot.Say(!feet ? L("setup.stepIn") : walkCheck.Current switch
+                {
+                    WalkCheck.Phase.Toward => walkCheck.Facing ? L("walk.towardMe") : L("poses.faceMe"),
+                    WalkCheck.Phase.Back => L("walk.back"),
+                    _ => L("walk.toStart"),
+                });
                 yield return null;
             }
+            if (walkCheck.Current != WalkCheck.Phase.Done) Debug.Log("Flow: walk timed out");
+            m_Results[MeasureKind.FootLeft] = walkCheck.Result(left: true);
+            m_Results[MeasureKind.FootRight] = walkCheck.Result(left: false);
+            Debug.Log($"Flow: walk {walkCheck.PassesDone} passes, steps L {walkCheck.Steps(true)} R {walkCheck.Steps(false)}");
+            walkCheck.End();
         }
 
         /// <summary>

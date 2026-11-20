@@ -13,6 +13,7 @@ namespace PostureCheck
         [SerializeField] PoseTracker poseTracker;
         [SerializeField] Measure measure;
         [SerializeField] PoseGuide poseGuide;
+        [SerializeField] WalkCheck walkCheck;
         [Range(0, 1)] [SerializeField] float visibilityThreshold = 0.6f;
         [SerializeField] float dotSize = 16f;
 
@@ -109,7 +110,8 @@ namespace PostureCheck
                     SessionText()) +
                 (poseGuide != null && poseGuide.Current != null
                     ? $"\n{poseGuide.DebugText}\n  matched {poseGuide.Matched}, hold {poseGuide.HoldProgress:P0}"
-                    : "");
+                    : "") +
+                (walkCheck != null && walkCheck.Current != WalkCheck.Phase.Off ? $"\n{walkCheck.DebugText}" : "");
         }
 
         string Raw(MeasureKind kind)

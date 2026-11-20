@@ -13,6 +13,10 @@ namespace PostureCheck
         KneeRight,
         /// <summary>Side view: how far the ear sits in front of the shoulder (horizontally), divided by torso length. Positive = forward.</summary>
         HeadForward,
+        /// <summary>Walking: the left foot's angle to the walking direction on the floor, averaged over steps. Positive = toes out, negative = toes in.</summary>
+        FootLeft,
+        /// <summary>Same as <see cref="FootLeft"/> for the right foot.</summary>
+        FootRight,
     }
 
     /// <summary>One measurement result: a value, or "could not measure" (never a guess).</summary>
@@ -41,6 +45,8 @@ namespace PostureCheck
                 case MeasureKind.KneeLeft:
                 case MeasureKind.KneeRight: return value < t.kneeMinDeg || value > t.kneeMaxDeg;
                 case MeasureKind.HeadForward: return value > t.headForwardMax;
+                case MeasureKind.FootLeft:
+                case MeasureKind.FootRight: return value < t.footAngleMinDeg || value > t.footAngleMaxDeg;
                 default: return false;
             }
         }

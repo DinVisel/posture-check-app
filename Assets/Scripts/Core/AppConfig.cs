@@ -72,6 +72,8 @@ namespace PostureCheck
             public string mascotCopying = "";
             public string mascotHappy = "";
             public string mascotWaving = "";
+            /// <summary>Stepping stone image; empty or missing = a plain round stone.</summary>
+            public string steppingStone = "";
             public string floorMarker = "floor_marker.png";
         }
 
@@ -99,6 +101,9 @@ namespace PostureCheck
             /// <summary>Head forward (ear in front of shoulder ÷ torso length) above this is flagged.</summary>
             public float headForwardMax = 0.15f;
             public float headForwardMargin = 0.02f;
+            /// <summary>Foot angle to the walking direction (positive = toes out); outside this range is flagged.</summary>
+            public float footAngleMinDeg = -5f;
+            public float footAngleMaxDeg = 20f;
             public float smoothingSeconds = 0.5f;
             public float minVisibility = 0.6f;
         }
@@ -123,6 +128,27 @@ namespace PostureCheck
         }
 
         [Serializable]
+        public class WalkSettings
+        {
+            /// <summary>Stones between the star and the end of the path.</summary>
+            public int stones = 4;
+            /// <summary>The path goes from the star this fraction of the way towards the phone.</summary>
+            public float pathFraction = 0.5f;
+            /// <summary>Stone width as a fraction of the path length.</summary>
+            public float stoneSizeOfPath = 0.22f;
+            /// <summary>Walks towards the phone that are measured (the child walks back to the star in between).</summary>
+            public int passes = 3;
+            public int minStepsPerFoot = 2;
+            /// <summary>Seconds with the feet in view before the walk ends with whatever it has.</summary>
+            public float timeoutSeconds = 60f;
+            /// <summary>A heel slower than this (path lengths per second) is planted; faster than swingSpeed it is moving.</summary>
+            public float stanceSpeed = 0.35f;
+            public float swingSpeed = 0.8f;
+            /// <summary>Seconds of a planted foot used for its angle.</summary>
+            public float stanceSampleSeconds = 0.5f;
+        }
+
+        [Serializable]
         public class CameraSettings
         {
             /// <summary>Front camera vertical field of view (degrees) of the upright portrait image; tune per phone.</summary>
@@ -137,6 +163,7 @@ namespace PostureCheck
         public ThresholdSettings thresholds = new();
         public MeasurementSettings measurement = new();
         public PoseSettings[] poses = DefaultPoses();
+        public WalkSettings walk = new();
         public CameraSettings camera = new();
 
         // JsonUtility cannot read a dictionary, so "lines" is parsed separately.
@@ -173,6 +200,10 @@ namespace PostureCheck
             ["poses.hold"] = "Hold it...",
             ["poses.great"] = "Great pose!",
             ["poses.next"] = "Let's try the next one.",
+            ["walk.toStart"] = "Go back to the star!",
+            ["walk.towardMe"] = "Walk to me on the stones!",
+            ["walk.back"] = "Now walk back to the star!",
+            ["walk.done"] = "You walked like a pro!",
         };
 
         static AppConfig s_Current;

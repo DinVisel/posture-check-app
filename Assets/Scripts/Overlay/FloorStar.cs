@@ -30,6 +30,9 @@ namespace PostureCheck
         public bool Visible { get; private set; }
         /// <summary>True while the child's feet are on the star.</summary>
         public bool FeetOnStar { get; private set; }
+        /// <summary>Scanned floor only: the star centre in device coordinates (snapped to the feet).</summary>
+        public bool HasSpot => m_HasSpot;
+        public Vector3 Spot => m_Spot;
 
         StarGraphic m_Graphic;
         Vector3 m_Spot;      // current star centre in device coordinates (scanned floor only)

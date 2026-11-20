@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Sets up the "App" object in Main.unity with the camera, pose tracker, overlay, measurement, debug view, floor scan, turn, star, mascot, pose guide and flow and assigns
+/// Sets up the "App" object in Main.unity with the camera, pose tracker, overlay, measurement, debug view, floor scan, turn, star, mascot, pose guide, walking check, stepping stones and flow and assigns
 /// their asset references. Safe to run more than once.
 /// Runs by itself after scripts compile when Main.unity is missing one of the components.
 /// Menu: Tools > Posture Check > Wire Main Scene. Batch: -executeMethod SceneWiring.Wire
@@ -18,7 +18,7 @@ public static class SceneWiring
 
     static readonly System.Type[] Components =
         { typeof(FrontCamera), typeof(PoseTracker), typeof(PoseSmoother), typeof(Overlay), typeof(Measure), typeof(PoseDebugView),
-          typeof(FloorScanner), typeof(TurnTracker), typeof(FloorStar), typeof(Mascot), typeof(PoseGuide),
+          typeof(FloorScanner), typeof(TurnTracker), typeof(FloorStar), typeof(Mascot), typeof(PoseGuide), typeof(WalkCheck), typeof(SteppingStones),
           typeof(StartScreen), typeof(FlowController) };
 
     static SceneWiring()
@@ -71,6 +71,8 @@ public static class SceneWiring
         var star = GetOrAdd<FloorStar>(app);
         var mascot = GetOrAdd<Mascot>(app);
         var poseGuide = GetOrAdd<PoseGuide>(app);
+        var walk = GetOrAdd<WalkCheck>(app);
+        var stones = GetOrAdd<SteppingStones>(app);
         var startScreen = GetOrAdd<StartScreen>(app);
         var flow = GetOrAdd<FlowController>(app);
 
@@ -105,6 +107,14 @@ public static class SceneWiring
         Set(poseGuide, "frontCamera", cam);
         Set(poseGuide, "pose", smoother);
         Set(debug, "poseGuide", poseGuide);
+        Set(flow, "walkCheck", walk);
+        Set(walk, "frontCamera", cam);
+        Set(walk, "pose", smoother);
+        Set(walk, "measure", measure);
+        Set(walk, "floorStar", star);
+        Set(stones, "frontCamera", cam);
+        Set(stones, "walk", walk);
+        Set(debug, "walkCheck", walk);
         Set(flow, "startScreen", startScreen);
 
         Set(star, "frontCamera", cam);

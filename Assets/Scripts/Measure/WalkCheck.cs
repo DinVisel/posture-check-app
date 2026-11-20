@@ -1,0 +1,333 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PostureCheck
+{
+    /// <summary>
+    /// Walking check (step 2.6). Stepping stones run along the floor from the star towards the phone.
+    /// The child walks towards the phone on them, walks back to the star, and does it again
+    /// (config "walk.passes" measured walks). Only walks towards the phone are measured: facing away,
+    /// the pose model can mix up left and right.
+    ///
+    /// Every heel and toe is hit with the floor plane, so the foot angle is a real angle on the floor,
+    /// not a foreshortened one on screen. Angles on the floor do not depend on how high the camera is,
+    /// so without a scanned floor the plane comes from gravity alone (the height is then set to 1 and
+    /// every distance is measured in path lengths).
+    ///
+    /// Steps: a heel that has been moving and then slows below "stanceSpeed" is planted. Its foot
+    /// direction (heel → toe on the floor) is averaged over "stanceSampleSeconds" of that stance; that
+    /// is one step. Each step's angle is taken against the walk's real direction (where the feet went
+    /// during that walk). A foot's value is the average over its steps; with fewer than
+    /// "minStepsPerFoot" steps it is "could not measure".
+    /// </summary>
+    public class WalkCheck : MonoBehaviour
+    {
+        [SerializeField] FrontCamera frontCamera;
+        [SerializeField] PoseSmoother pose;
+        [SerializeField] Measure measure;
+        [SerializeField] FloorStar floorStar;
+
+        public enum Phase { Off, ToStart, Toward, Back, Done }
+
+        public Phase Current { get; private set; } = Phase.Off;
+        /// <summary>True once the path is laid out (needs the feet in view once).</summary>
+        public bool HasPath { get; private set; }
+        /// <summary>Heels and toes of both feet visible this frame.</summary>
+        public bool FeetVisible { get; private set; }
+        /// <summary>The child faces the camera (nose visible, not sideways); walks only count when true.</summary>
+        public bool Facing { get; private set; }
+        /// <summary>Measured walks towards the phone so far.</summary>
+        public int PassesDone { get; private set; }
+
+        /// <summary>Floor "up" and the path in device coordinates; distances in metres with a scanned floor.</summary>
+        public Vector3 Up { get; private set; }
+        public Vector3 PathStart { get; private set; }
+        public Vector3 PathDir { get; private set; }
+        public float PathLength { get; private set; }
+        /// <summary>Stone centres along the path (device coordinates) and which ones the child has reached.</summary>
+        public Vector3[] Stones { get; private set; } = System.Array.Empty<Vector3>();
+        public bool[] StoneReached { get; private set; } = System.Array.Empty<bool>();
+        public float StoneSize { get; private set; }
+
+        public string DebugText { get; private set; } = "";
+
+        /// <summary>One foot's stance tracking.</summary>
+        class Foot
+        {
+            public readonly BodyPoint heel, toe;
+            public readonly bool left;
+            public Foot(BodyPoint heel, BodyPoint toe, bool left) { this.heel = heel; this.toe = toe; this.left = left; }
+
+            public bool hasLast, moving, swung, sampling;
+            public Vector3 lastHeel, sum;
+            public float stanceTime;
+            public int frames;
+            /// <summary>Foot directions of this foot's finished steps in the current walk.</summary>
+            public readonly List<Vector3> passSteps = new();
+            /// <summary>Angles of all measured steps, degrees.</summary>
+            public readonly List<float> angles = new();
+
+            public void ResetStance() { sampling = false; sum = Vector3.zero; frames = 0; stanceTime = 0f; }
+            public void ResetTracking() { hasLast = false; moving = false; swung = false; ResetStance(); }
+        }
+
+        readonly Foot m_Left = new(BodyPoint.LeftHeel, BodyPoint.LeftFootIndex, true);
+        readonly Foot m_Right = new(BodyPoint.RightHeel, BodyPoint.RightFootIndex, false);
+
+        TurnTracker.FloorInFront m_Floor;
+        float m_Height, m_Progress;
+        int m_LastVersion = -1;
+        float m_LastTime = -1f;
+        bool m_HasPassStart;
+        Vector3 m_PassStart, m_PassEnd;
+
+        static AppConfig.WalkSettings Cfg => AppConfig.Current.walk;
+        int StoneCount => Mathf.Max(1, Cfg.stones);
+        /// <summary>Path progress at which a walk towards the phone ends.</summary>
+        float ArriveAt => 1f - 0.5f / StoneCount;
+        /// <summary>Path progress (one stone spacing) below which the child is back at the star.</summary>
+        float StartBelow => 1f / StoneCount;
+
+        /// <summary>Starts the walk. The path is laid out as soon as the feet are seen.</summary>
+        public void Begin(TurnTracker.FloorInFront floor)
+        {
+            m_Floor = floor;
+            HasPath = false;
+            PassesDone = 0;
+            m_Left.angles.Clear();
+            m_Right.angles.Clear();
+            StartWalk(Phase.ToStart);
+        }
+
+        /// <summary>Stops the walk and hides the stones.</summary>
+        public void End()
+        {
+            Current = Phase.Off;
+            HasPath = false;
+        }
+
+        /// <summary>The foot's average angle over its steps, or "could not measure".</summary>
+        public MeasureValue Result(bool left)
+        {
+            var angles = (left ? m_Left : m_Right).angles;
+            if (angles.Count < Mathf.Max(1, Cfg.minStepsPerFoot)) return MeasureValue.CouldNotMeasure;
+            float sum = 0f;
+            foreach (var a in angles) sum += a;
+            return MeasureValue.Of(sum / angles.Count);
+        }
+
+        public int Steps(bool left) => (left ? m_Left : m_Right).angles.Count;
+
+        void StartWalk(Phase phase)
+        {
+            Current = phase;
+            m_HasPassStart = false;
+            m_Left.ResetTracking();
+            m_Right.ResetTracking();
+            m_Left.passSteps.Clear();
+            m_Right.passSteps.Clear();
+        }
+
+        void Update()
+        {
+            if (Current == Phase.Off || Current == Phase.Done) return;
+            var frame = frontCamera.Frame;
+            if (frame == null || !pose.HasPose)
+            {
+                FeetVisible = false;
+                return;
+            }
+            if (pose.Version == m_LastVersion) return;
+            m_LastVersion = pose.Version;
+            float now = Time.realtimeSinceStartup;
+            float dt = m_LastTime < 0f ? 0f : Mathf.Min(now - m_LastTime, 0.2f);
+            m_LastTime = now;
+
+            float minVis = AppConfig.Current.thresholds.minVisibility;
+            float f = FloorMath.FocalPx(frame);
+            if (!HasPath) Up = m_Floor.valid ? m_Floor.up.normalized : FloorMath.GravityUp();
+
+            bool leftOk = OnFloor(m_Left.heel, frame, f, minVis, out var lHeel) & OnFloor(m_Left.toe, frame, f, minVis, out var lToe);
+            bool rightOk = OnFloor(m_Right.heel, frame, f, minVis, out var rHeel) & OnFloor(m_Right.toe, frame, f, minVis, out var rToe);
+            FeetVisible = leftOk && rightOk;
+            Facing = pose[BodyPoint.Nose].visibility >= minVis && !measure.IsSideways;
+
+            if (!HasPath)
+            {
+                if (!FeetVisible || !LayOutPath(lHeel, rHeel)) return;
+            }
+
+            if (FeetVisible) m_Progress = Vector3.Dot((lHeel + rHeel) * 0.5f - PathStart, PathDir) / PathLength;
+            UpdatePhase(lHeel, rHeel);
+
+            if (Current == Phase.Toward && Facing)
+            {
+                Track(m_Left, leftOk, lHeel, lToe, dt);
+                Track(m_Right, rightOk, rHeel, rToe, dt);
+            }
+            else
+            {
+                m_Left.ResetTracking();
+                m_Right.ResetTracking();
+            }
+
+            DebugText = $"Walk {Current} {PassesDone}/{Cfg.passes}, progress {m_Progress:0.00}, feet {(FeetVisible ? "ok" : "lost")}" +
+                        $"{(Facing ? "" : " not facing")}, steps L {m_Left.angles.Count} R {m_Right.angles.Count}" +
+                        $"\nFoot angle L {MeasureValue.Format(MeasureKind.FootLeft, Average(m_Left.angles))}" +
+                        $"  R {MeasureValue.Format(MeasureKind.FootRight, Average(m_Right.angles))}" +
+                        $"  ({(m_Floor.valid ? "scanned floor" : "gravity floor")})";
+        }
+
+        /// <summary>A landmark hit with the floor plane; false if it is not visible enough or not on the floor.</summary>
+        bool OnFloor(BodyPoint p, Texture frame, float f, float minVis, out Vector3 point)
+        {
+            point = default;
+            var lm = pose[p];
+            if (lm.visibility < minVis) return false;
+            return FloorMath.HitFloor(FloorMath.Ray(lm.position, frame, f), Up, HasPath ? m_Height : FloorHeight(), out point);
+        }
+
+        /// <summary>Camera height above the floor: metres with a scanned floor, 1 without (angles do not depend on it).</summary>
+        float FloorHeight()
+        {
+            if (!m_Floor.valid) return 1f;
+            var spot = floorStar != null && floorStar.HasSpot ? floorStar.Spot : m_Floor.spot;
+            float h = -Vector3.Dot(spot, Up);
+            return h > 0.05f ? h : 1f;
+        }
+
+        /// <summary>The path runs from the star (or the feet, without a scanned floor) towards the point under the phone.</summary>
+        bool LayOutPath(Vector3 leftHeel, Vector3 rightHeel)
+        {
+            m_Height = FloorHeight();
+            Vector3 start;
+            if (m_Floor.valid)
+            {
+                var spot = floorStar != null && floorStar.HasSpot ? floorStar.Spot : m_Floor.spot;
+                start = Vector3.ProjectOnPlane(spot, Up) - Up * m_Height; // on the floor plane
+            }
+            else start = (leftHeel + rightHeel) * 0.5f;
+
+            var underPhone = -Up * m_Height;
+            var toPhone = underPhone - start;
+            float length = toPhone.magnitude * Mathf.Clamp(Cfg.pathFraction, 0.1f, 0.9f);
+            if (length < 1e-3f) return false;
+
+            PathStart = start;
+            PathDir = toPhone.normalized;
+            PathLength = length;
+            int n = StoneCount;
+            Stones = new Vector3[n];
+            StoneReached = new bool[n];
+            for (int i = 0; i < n; i++) Stones[i] = start + PathDir * (length * (i + 1) / n);
+            StoneSize = length * Mathf.Max(0.05f, Cfg.stoneSizeOfPath);
+            HasPath = true;
+            Debug.Log($"Walk: path from {start} dir {PathDir} length {length:0.00} ({(m_Floor.valid ? "m" : "units")}), height {m_Height:0.00}");
+            return true;
+        }
+
+        void UpdatePhase(Vector3 leftHeel, Vector3 rightHeel)
+        {
+            int n = StoneCount;
+            switch (Current)
+            {
+                case Phase.ToStart:
+                case Phase.Back:
+                    for (int i = 0; i < n; i++) StoneReached[i] = m_Progress <= (i + 1f) / n + 0.5f / n;
+                    if (FeetVisible && m_Progress <= StartBelow) StartWalk(Phase.Toward);
+                    break;
+
+                case Phase.Toward:
+                    for (int i = 0; i < n; i++) StoneReached[i] = m_Progress >= (i + 1f) / n - 0.5f / n;
+                    if (!Facing || !FeetVisible) break;
+                    var mid = (leftHeel + rightHeel) * 0.5f;
+                    if (!m_HasPassStart) { m_PassStart = mid; m_HasPassStart = true; }
+                    m_PassEnd = mid;
+                    if (m_Progress >= ArriveAt) FinishWalk();
+                    break;
+            }
+        }
+
+        /// <summary>Turns this walk's step directions into angles against the direction the child really walked.</summary>
+        void FinishWalk()
+        {
+            var travel = Vector3.ProjectOnPlane(m_PassEnd - m_PassStart, Up);
+            var dir = travel.magnitude > 0.3f * PathLength ? travel.normalized : PathDir;
+            var leftSide = Vector3.Cross(Up, dir); // the walking child's left
+            foreach (var foot in new[] { m_Left, m_Right })
+            {
+                // Finish a step still being sampled if it has enough frames.
+                if (foot.sampling && foot.frames >= 3) foot.passSteps.Add(foot.sum);
+                var outward = foot.left ? leftSide : -leftSide;
+                foreach (var v in foot.passSteps)
+                    foot.angles.Add(Mathf.Atan2(Vector3.Dot(v, outward), Vector3.Dot(v, dir)) * Mathf.Rad2Deg);
+            }
+            PassesDone++;
+            Debug.Log($"Walk: pass {PassesDone} done, steps L {m_Left.passSteps.Count} R {m_Right.passSteps.Count}");
+            StartWalk(PassesDone >= Mathf.Max(1, Cfg.passes) ? Phase.Done : Phase.Back);
+        }
+
+        void Track(Foot foot, bool ok, Vector3 heel, Vector3 toe, float dt)
+        {
+            if (!ok)
+            {
+                foot.ResetTracking(); // a lost foot must be seen moving again before its next step counts
+                return;
+            }
+            if (!foot.hasLast || dt <= 0f)
+            {
+                foot.lastHeel = heel;
+                foot.hasLast = true;
+                return;
+            }
+
+            float speed = Vector3.Distance(heel, foot.lastHeel) / dt / PathLength;
+            foot.lastHeel = heel;
+
+            if (speed > Cfg.swingSpeed)
+            {
+                // Lifted: a step still being sampled ends here.
+                if (foot.sampling && foot.frames >= 3) foot.passSteps.Add(foot.sum);
+                foot.ResetStance();
+                foot.moving = true;
+                foot.swung = true;
+                return;
+            }
+            if (speed < Cfg.stanceSpeed && foot.moving)
+            {
+                foot.moving = false;
+                // A step counts only after the foot swung, and not on the star where the child turns round.
+                float footProgress = Vector3.Dot(heel - PathStart, PathDir) / PathLength;
+                if (foot.swung && footProgress > StartBelow)
+                {
+                    foot.ResetStance();
+                    foot.sampling = true;
+                }
+            }
+            if (!foot.sampling) return;
+
+            var v = Vector3.ProjectOnPlane(toe - heel, Up);
+            float len = v.magnitude / PathLength;
+            if (len > 0.03f && len < 0.6f) // a plausible foot length; otherwise a bad landmark frame
+            {
+                foot.sum += v / v.magnitude;
+                foot.frames++;
+            }
+            foot.stanceTime += dt;
+            if (foot.stanceTime >= Cfg.stanceSampleSeconds)
+            {
+                if (foot.frames >= 3) foot.passSteps.Add(foot.sum);
+                foot.ResetStance(); // standing on: no more samples until the foot lifts again
+                foot.swung = false;
+            }
+        }
+
+        static float Average(List<float> values)
+        {
+            if (values.Count == 0) return float.NaN;
+            float s = 0f;
+            foreach (var v in values) s += v;
+            return s / values.Count;
+        }
+    }
+}

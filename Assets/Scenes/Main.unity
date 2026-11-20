@@ -454,6 +454,8 @@ GameObject:
   - component: {fileID: 1640492057}
   - component: {fileID: 1640492056}
   - component: {fileID: 1640492060}
+  - component: {fileID: 1640492062}
+  - component: {fileID: 1640492061}
   m_Layer: 0
   m_Name: App
   m_TagString: Untagged
@@ -477,6 +479,7 @@ MonoBehaviour:
   poseTracker: {fileID: 1640492048}
   measure: {fileID: 1640492053}
   poseGuide: {fileID: 1640492060}
+  walkCheck: {fileID: 1640492062}
   visibilityThreshold: 0.6
   dotSize: 16
 --- !u!114 &1640492048
@@ -598,6 +601,7 @@ MonoBehaviour:
   floorStar: {fileID: 1640492058}
   mascot: {fileID: 1640492057}
   poseGuide: {fileID: 1640492060}
+  walkCheck: {fileID: 1640492062}
   startScreen: {fileID: 1640492056}
   sceneCamera: {fileID: 330585545}
   skipFloorScanInEditor: 0
@@ -694,6 +698,36 @@ MonoBehaviour:
   thickness: 0.018
   graceSeconds: 0.4
   ringSize: 0.16
+--- !u!114 &1640492061
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640492046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9ebf435369838d449f8784e7c1a5ce8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PostureCheck.SteppingStones
+  frontCamera: {fileID: 1640492049}
+  walk: {fileID: 1640492062}
+--- !u!114 &1640492062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640492046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce25bb13a3496be4db1270bfb9194087, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PostureCheck.WalkCheck
+  frontCamera: {fileID: 1640492049}
+  pose: {fileID: 1640492052}
+  measure: {fileID: 1640492053}
+  floorStar: {fileID: 1640492058}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
