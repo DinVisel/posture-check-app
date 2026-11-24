@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace PostureCheck
 {
     /// <summary>
-    /// The mascot: an image in the bottom corner with a speech bubble. It has a mood (idle, copying, happy,
+    /// The mascot: an image in the top-left corner with a speech bubble. It has a mood (idle, copying, happy,
     /// waving), each with its own image from config "assets" (falls back to the idle image), and while copying
     /// it mirrors the child's live shoulder and hip tilt.
     /// Placeholder until the design team's rigged mascot arrives: the image is cut at the waist, the top half
@@ -15,6 +15,8 @@ namespace PostureCheck
         public enum Mood { Idle, Copying, Happy, Waving }
 
         const float Size = 260f;
+        /// <summary>Gap from the top of the screen (reference pixels), clear of the status bar and notch.</summary>
+        const float TopMargin = 90f;
 
         Canvas m_Canvas;
         RectTransform m_Body;
@@ -49,19 +51,19 @@ namespace PostureCheck
             var bodyGo = new GameObject("MascotBody", typeof(RectTransform));
             bodyGo.transform.SetParent(root, false);
             m_Body = (RectTransform)bodyGo.transform;
-            m_Body.anchorMin = m_Body.anchorMax = Vector2.zero;
+            m_Body.anchorMin = m_Body.anchorMax = new Vector2(0f, 1f); // top-left corner
             m_Body.pivot = new Vector2(0.5f, 0f); // rock and bounce around the feet
-            m_Body.anchoredPosition = new Vector2(30 + Size / 2, 30);
+            m_Body.anchoredPosition = BodyPosition(0f);
             m_Body.sizeDelta = new Vector2(Size, Size);
 
             // Both halves hinge at the waist (the middle of the image).
             m_Top = Half("Top", new Rect(0f, 0.5f, 1f, 0.5f), pivotY: 0f);
             m_Bottom = Half("Bottom", new Rect(0f, 0f, 1f, 0.5f), pivotY: 1f);
 
-            m_Bubble = Ui.Panel(root, "Bubble", Vector2.zero, new Vector2(700, 200), new Color(1f, 1f, 1f, 0.92f));
+            m_Bubble = Ui.Panel(root, "Bubble", new Vector2(0f, 1f), new Vector2(700, 200), new Color(1f, 1f, 1f, 0.92f));
             var b = m_Bubble.rectTransform;
-            b.pivot = Vector2.zero;
-            b.anchoredPosition = new Vector2(310, 120);
+            b.pivot = new Vector2(0f, 0.5f);
+            b.anchoredPosition = new Vector2(310, -TopMargin - Size / 2); // level with the mascot's middle
             m_Text = Ui.Text(b, "Line", new Vector2(0.5f, 0.5f), new Vector2(660, 180), 50);
             m_Text.color = Color.black;
 
@@ -119,8 +121,11 @@ namespace PostureCheck
             float rock = Current == Mood.Waving ? Mathf.Sin(m_MoodTime * 6f) * 6f : 0f;
             float hop = Current == Mood.Happy ? Mathf.Abs(Mathf.Sin(m_MoodTime * 7f)) * 18f : 0f;
             m_Body.localRotation = Quaternion.Euler(0f, 0f, rock);
-            m_Body.anchoredPosition = new Vector2(30 + Size / 2, 30 + hop);
+            m_Body.anchoredPosition = BodyPosition(hop);
         }
+
+        /// <summary>Where the mascot's feet go: under the top margin, lifted by <paramref name="hop"/>.</summary>
+        static Vector2 BodyPosition(float hop) => new(30 + Size / 2, -TopMargin - Size + hop);
 
         static float Copy(float deg, AppConfig.MascotSettings cfg) =>
             Mathf.Clamp(deg * cfg.copyGain, -cfg.copyMaxDeg, cfg.copyMaxDeg);

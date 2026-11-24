@@ -74,7 +74,7 @@ namespace PostureCheck
             public string mascotWaving = "";
             /// <summary>Stepping stone image; empty or missing = a plain round stone.</summary>
             public string steppingStone = "";
-            public string floorMarker = "floor_marker.png";
+            public string floorMarker = "floor_circle.png";
         }
 
         [Serializable]
@@ -185,7 +185,7 @@ namespace PostureCheck
             ["setup.stepBack"] = "Step back",
             ["setup.moveLeft"] = "Move left",
             ["setup.moveRight"] = "Move right",
-            ["setup.standOnStar"] = "Stand on the star!",
+            ["setup.standOnStar"] = "Stand on the circle!",
             ["front.holdStill"] = "Stand still like a statue!",
             ["front.tryAgain"] = "Oops, you moved! Let's try once more.",
             ["front.done"] = "Great job!",
@@ -200,10 +200,21 @@ namespace PostureCheck
             ["poses.hold"] = "Hold it...",
             ["poses.great"] = "Great pose!",
             ["poses.next"] = "Let's try the next one.",
-            ["walk.toStart"] = "Go back to the star!",
+            ["walk.toStart"] = "Go back to the circle!",
             ["walk.towardMe"] = "Walk to me on the stones!",
-            ["walk.back"] = "Now walk back to the star!",
+            ["walk.back"] = "Now walk back to the circle!",
             ["walk.done"] = "You walked like a pro!",
+            ["results.title"] = "Check results",
+            ["results.ShoulderTilt"] = "Shoulder tilt",
+            ["results.HipTilt"] = "Hip tilt",
+            ["results.KneeLeft"] = "Left knee",
+            ["results.KneeRight"] = "Right knee",
+            ["results.HeadForward"] = "Head forward",
+            ["results.FootLeft"] = "Left foot angle",
+            ["results.FootRight"] = "Right foot angle",
+            ["results.poses"] = "Poses held",
+            ["results.flag"] = "(outside range)",
+            ["results.note"] = "Placeholder limits, not clinically checked. This is not a diagnosis.",
         };
 
         static AppConfig s_Current;

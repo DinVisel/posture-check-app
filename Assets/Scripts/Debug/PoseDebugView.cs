@@ -6,9 +6,15 @@ namespace PostureCheck
     /// <summary>
     /// Debug overlay: draws all 33 landmarks and shows camera FPS, pose FPS, latency and shoulder tilt.
     /// Green = visible (above the visibility threshold), red = low visibility.
+    /// Hidden by default; tap the top-right corner of the screen three times quickly to show or hide it.
     /// </summary>
     public class PoseDebugView : MonoBehaviour
     {
+        const int TapsToToggle = 3;
+        const float TapWindowSeconds = 1.2f;
+        /// <summary>The hidden tap area: this fraction of the screen's width and height at the top-right corner.</summary>
+        static readonly Vector2 CornerSize = new(0.2f, 0.12f);
+
         [SerializeField] FrontCamera frontCamera;
         [SerializeField] PoseTracker poseTracker;
         [SerializeField] Measure measure;
@@ -28,9 +34,14 @@ namespace PostureCheck
         float m_StatsTimer;
         float m_CamFps, m_PoseFps;
 
+        GameObject m_CanvasGo;
+        int m_Taps;
+        float m_FirstTapTime;
+
         void Start()
         {
             var canvasGo = new GameObject("DebugCanvas", typeof(Canvas));
+            m_CanvasGo = canvasGo;
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -60,12 +71,39 @@ namespace PostureCheck
             rt.anchorMin = new Vector2(0, 1);
             rt.anchorMax = new Vector2(1, 1);
             rt.pivot = new Vector2(0, 1);
-            rt.anchoredPosition = new Vector2(24, -48);
+            rt.anchoredPosition = new Vector2(24, -Screen.height * 0.22f); // below the mascot at the top
             rt.sizeDelta = new Vector2(-48, Screen.height * 0.45f);
+
+            canvasGo.SetActive(false); // hidden for demos; see CheckHiddenTap
+        }
+
+        /// <summary>Three quick taps in the top-right corner show or hide the overlay.</summary>
+        void CheckHiddenTap()
+        {
+            Vector2 pos;
+            var touch = UnityEngine.InputSystem.Touchscreen.current;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (touch != null && touch.primaryTouch.press.wasPressedThisFrame) pos = touch.primaryTouch.position.ReadValue();
+            else if (mouse != null && mouse.leftButton.wasPressedThisFrame) pos = mouse.position.ReadValue();
+            else return;
+
+            bool inCorner = pos.x > Screen.width * (1f - CornerSize.x) && pos.y > Screen.height * (1f - CornerSize.y);
+            if (!inCorner) { m_Taps = 0; return; }
+
+            if (m_Taps == 0 || Time.unscaledTime - m_FirstTapTime > TapWindowSeconds)
+            {
+                m_Taps = 0;
+                m_FirstTapTime = Time.unscaledTime;
+            }
+            if (++m_Taps < TapsToToggle) return;
+            m_Taps = 0;
+            m_CanvasGo.SetActive(!m_CanvasGo.activeSelf);
         }
 
         void Update()
         {
+            CheckHiddenTap();
+            if (!m_CanvasGo.activeSelf) return;
             UpdateStats();
 
             bool show = poseTracker.HasPose && frontCamera.Frame != null;

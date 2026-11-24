@@ -125,7 +125,53 @@ namespace PostureCheck
             Current = State.Done;
             mascot.SetMood(Mascot.Mood.Happy);
             mascot.Say(L("walk.done"));
+            ShowResults();
             while (true) yield return null;
+        }
+
+        static readonly MeasureKind[] ResultOrder =
+        {
+            MeasureKind.ShoulderTilt, MeasureKind.HipTilt, MeasureKind.KneeLeft, MeasureKind.KneeRight,
+            MeasureKind.HeadForward, MeasureKind.FootLeft, MeasureKind.FootRight,
+        };
+
+        /// <summary>
+        /// Plain placeholder results list (until the Phase 3 parent screens): every value or "could not measure",
+        /// values past their placeholder threshold in the out-of-range colour, and how many poses were held.
+        /// </summary>
+        void ShowResults()
+        {
+            var cfg = AppConfig.Current;
+            var canvas = Ui.Canvas("ResultsCanvas", transform, 25); // above the overlays, below the mascot (30)
+            var root = canvas.transform;
+            Ui.Panel(root, "Background", new Vector2(0.5f, 0.45f), new Vector2(1000, 1180), new Color(0f, 0f, 0f, 0.78f));
+
+            var title = Ui.Text(root, "Title", new Vector2(0.5f, 0.71f), new Vector2(940, 110), 70);
+            title.text = L("results.title");
+
+            string flagHex = "#" + ColorUtility.ToHtmlStringRGB(cfg.PostureLineOutOfRangeColor);
+            var sb = new System.Text.StringBuilder();
+            foreach (var kind in ResultOrder)
+            {
+                var v = m_Results.TryGetValue(kind, out var r) ? r : MeasureValue.CouldNotMeasure;
+                string value = v.Format(kind);
+                if (v.IsFlagged(kind, cfg.thresholds)) value = $"<color={flagHex}>{value}  {L("results.flag")}</color>";
+                else if (!v.measured) value = $"<color=#AAAAAA>{value}</color>";
+                sb.Append(L("results." + kind)).Append(":  ").Append(value).Append('\n');
+            }
+            int held = 0;
+            foreach (var p in m_PoseResults) if (p.held) held++;
+            sb.Append(L("results.poses")).Append(":  ").Append($"{held} / {m_PoseResults.Count}");
+
+            var rows = Ui.Text(root, "Rows", new Vector2(0.5f, 0.45f), new Vector2(920, 780), 48);
+            rows.alignment = TextAnchor.MiddleLeft;
+            rows.lineSpacing = 1.25f;
+            rows.supportRichText = true;
+            rows.text = sb.ToString();
+
+            var note = Ui.Text(root, "Note", new Vector2(0.5f, 0.2f), new Vector2(920, 130), 34);
+            note.color = new Color(0.8f, 0.8f, 0.8f);
+            note.text = L("results.note");
         }
 
         /// <summary>
