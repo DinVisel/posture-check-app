@@ -61,6 +61,10 @@ namespace PostureCheck
         public BodyPoint NearEar { get; private set; } = BodyPoint.LeftEar;
         public BodyPoint NearShoulder { get; private set; } = BodyPoint.LeftShoulder;
         BodyPoint m_NearHip = BodyPoint.LeftHip;
+        /// <summary>The hip on the side facing the camera (side view).</summary>
+        public BodyPoint NearHip => m_NearHip;
+        /// <summary>The smoothed body points this measures from.</summary>
+        public PoseSmoother Pose => pose;
         bool m_RawSideways;
         float m_SidewaysTimer;
 

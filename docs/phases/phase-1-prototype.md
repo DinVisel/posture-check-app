@@ -20,7 +20,7 @@
 | Live posture line over the body | Core of the demo, cannot be cut |
 | Shoulder line turns orange | Simplified: front view, shoulder tilt only, placeholder threshold |
 
-**Not in Phase 1:** side view, mascot copying, guided poses, walking, results, parent screens, voice, saving.
+**Not in Phase 1:** side view, mascot copying, guided poses, walking, results, parent screens, voice.
 
 ## Scripts
 

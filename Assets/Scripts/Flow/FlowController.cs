@@ -60,6 +60,10 @@ namespace PostureCheck
         public System.Collections.Generic.IReadOnlyDictionary<MeasureKind, MeasureValue> Results => m_Results;
 
         readonly System.Collections.Generic.List<PoseResult> m_PoseResults = new();
+
+        readonly System.Collections.Generic.List<PositionSnapshot> m_Snapshots = new();
+        /// <summary>Still pictures of the positions for the parent screen; memory only, released when the check ends.</summary>
+        public System.Collections.Generic.IReadOnlyList<PositionSnapshot> Snapshots => m_Snapshots;
         /// <summary>How each guided pose went, in order.</summary>
         public System.Collections.Generic.IReadOnlyList<PoseResult> PoseResults => m_PoseResults;
 
@@ -138,7 +142,7 @@ namespace PostureCheck
             Current = State.ParentResult;
             Result = ResultLogic.Evaluate(m_Results, AppConfig.Current.thresholds);
             Debug.Log($"Flow: result {Result.outcome}, signs [{string.Join(", ", Result.findings)}], not measured [{string.Join(", ", Result.notMeasured)}]");
-            yield return ParentResultScreen.Run(transform, Result, m_Results, m_PoseResults);
+            yield return ParentResultScreen.Run(transform, Result, m_Results, m_PoseResults, m_Snapshots);
 
             Current = State.Done;
             AudioPlayer.Stop();
@@ -246,6 +250,11 @@ namespace PostureCheck
                 yield return null;
             }
 
+            // A picture of the still position the values came from.
+            if (session != null && session.Done)
+                Snap(state == State.ScanSide ? PositionSnapshot.Kind.Side : PositionSnapshot.Kind.Front,
+                     L(state == State.ScanSide ? "snap.side" : "snap.front"));
+
             foreach (var kind in kinds)
                 m_Results[kind] = session != null && session.Results.TryGetValue(kind, out var v) ? v : MeasureValue.CouldNotMeasure;
         }
@@ -290,6 +299,7 @@ namespace PostureCheck
                 }
 
                 bool held = poseGuide.Held;
+                Snap(PositionSnapshot.Kind.Pose, $"{PoseName(p.id)} ({L(held ? "snap.held" : "snap.notHeld")})", held);
                 poseGuide.End();
                 m_PoseResults.Add(new PoseResult(p.id, held, active));
                 Debug.Log($"Flow: pose {p.id} {(held ? "held" : "skipped")} after {active:0.0} s");
@@ -308,6 +318,27 @@ namespace PostureCheck
             if (!floorStar.Visible || floorStar.FeetOnStar) return null;
             m_StarWait += Time.deltaTime;
             return m_StarWait < starWaitSeconds ? "setup.standOnStar" : null;
+        }
+
+        void Snap(PositionSnapshot.Kind kind, string caption, bool held = true)
+        {
+            var snap = PositionSnapshot.Capture(frontCamera, measure, kind, caption, held);
+            if (snap != null) m_Snapshots.Add(snap);
+            else Debug.Log($"Flow: no picture for {caption} (no pose at that moment)");
+        }
+
+        /// <summary>Short pose name for captions: "posename.{id}" in lines, or the id itself.</summary>
+        static string PoseName(string id)
+        {
+            string key = "posename." + id;
+            string name = L(key);
+            return name == key ? id : name;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var s in m_Snapshots) s.Release();
+            m_Snapshots.Clear();
         }
 
         string SideNotReady() => measure.IsSideways ? null : "side.turn";

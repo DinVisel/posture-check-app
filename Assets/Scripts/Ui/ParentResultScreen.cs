@@ -7,14 +7,23 @@ using UnityEngine.UI;
 namespace PostureCheck
 {
     /// <summary>
-    /// The grown-up's result (step 3.2, storyboard frame 8): the headline from <see cref="ResultLogic"/>,
-    /// the flagged signs in plain words (or what could not be measured), and "This is not a diagnosis."
-    /// on every result. "Measured values" opens the numbers behind it. Silent on purpose: nothing about the
-    /// result is spoken, so the child does not hear it.
+    /// The grown-up's result (steps 3.2 and 3.4, storyboard frame 8), as one scrolling page: the headline from
+    /// <see cref="ResultLogic"/>, the flagged signs in plain words (or what could not be measured), pictures of
+    /// the child's positions with the posture lines drawn on (tap one to see it full screen), and
+    /// "This is not a diagnosis." on every result. "Measured values" opens the numbers behind it.
+    /// Silent on purpose: nothing about the result is spoken, so the child does not hear it.
     /// </summary>
     public static class ParentResultScreen
     {
         public enum Choice { None, CheckAgain }
+
+        const float Width = 1080f;
+        const float ContentWidth = 960f;
+        const float BottomBar = 210f;
+        const float Gap = 36f;
+        const float CardWidth = 468f;
+        const float CardImageHeight = 600f;
+        const float CardCaption = 76f;
 
         static readonly MeasureKind[] ValueOrder =
         {
@@ -27,7 +36,8 @@ namespace PostureCheck
         /// <summary>Shows the result; returns when the parent taps "Check again".</summary>
         public static IEnumerator Run(Transform parent, ResultLogic.CheckResult result,
                                       IReadOnlyDictionary<MeasureKind, MeasureValue> values,
-                                      IReadOnlyList<FlowController.PoseResult> poses)
+                                      IReadOnlyList<FlowController.PoseResult> poses,
+                                      IReadOnlyList<PositionSnapshot> snapshots)
         {
             var cfg = AppConfig.Current;
             AudioPlayer.Stop();
@@ -36,83 +46,288 @@ namespace PostureCheck
             var root = canvas.transform;
             Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), cfg.BackgroundColor);
 
-            var title = Ui.Text(root, "Title", new Vector2(0.5f, 0.92f), new Vector2(1000, 120), 70);
+            var flagged = new HashSet<ResultLogic.Sign>();
+            foreach (var f in result.findings) flagged.Add(f.sign);
+
+            var content = BuildScroll(root);
+            float y = 70f; // distance from the top of the content
+
+            var title = Add(content, Ui.Text(content, "Title", Vector2.zero, new Vector2(ContentWidth, 110), 70), ref y, 110f);
             title.font = Ui.HeavyFont;
             title.color = cfg.PostureLineColor;
             title.text = L("result.parentTitle");
+            y += Gap * 0.5f;
 
-            // Headline card, coloured by outcome.
+            // Headline card, coloured by outcome; as tall as its text.
             var cardColor = result.outcome switch
             {
                 ResultLogic.Outcome.SignsFound => cfg.PostureLineOutOfRangeColor,
                 ResultLogic.Outcome.Incomplete => new Color(0.4f, 0.45f, 0.55f),
                 _ => cfg.UiColor,
             };
-            var card = Ui.Panel(root, "Headline", new Vector2(0.5f, 0.775f), new Vector2(980, 330), cardColor, rounded: true);
-            var headline = Ui.Text(card.rectTransform, "Text", new Vector2(0.5f, 0.5f), new Vector2(900, 290), 50);
+            var headlineText = L(result.HeadlineLine);
+            float headH = TextHeight(headlineText, 52, ContentWidth - 80f, heavy: true) + 80f;
+            var card = Ui.Panel(content, "Headline", Vector2.zero, new Vector2(ContentWidth, headH), cardColor, rounded: true);
+            Place(card.rectTransform, ref y, headH);
+            var headline = Ui.Text(card.rectTransform, "Text", new Vector2(0.5f, 0.5f), new Vector2(ContentWidth - 80f, headH - 40f), 52);
             headline.font = Ui.HeavyFont;
-            headline.text = L(result.HeadlineLine);
-            FitText(headline, 34, 50);
+            headline.text = headlineText;
+            y += Gap;
 
-            // What was noticed (signs found) or what is missing (incomplete).
-            var list = new StringBuilder();
-            string label = null;
+            // What was noticed, and what could not be measured.
             if (result.findings.Count > 0)
             {
-                label = L("result.signsLabel");
-                foreach (var f in result.findings) list.Append("•  ").Append(L(f.line)).Append('\n');
+                AddLabel(content, L("result.signsLabel"), ref y);
+                var sb = new StringBuilder();
+                foreach (var f in result.findings) sb.Append("•  ").Append(L(f.line)).Append('\n');
+                AddBody(content, sb.ToString().TrimEnd(), ref y);
             }
             if (result.notMeasured.Count > 0)
             {
-                if (label != null) list.Append('\n').Append(L("result.notMeasuredLabel")).Append('\n');
-                else label = L("result.notMeasuredLabel");
-                foreach (var s in result.notMeasured) list.Append("•  ").Append(L("signName." + s)).Append('\n');
+                AddLabel(content, L("result.notMeasuredLabel"), ref y);
+                var sb = new StringBuilder();
+                foreach (var s in result.notMeasured) sb.Append("•  ").Append(L("signName." + s)).Append('\n');
+                AddBody(content, sb.ToString().TrimEnd(), ref y);
             }
-            if (label != null)
+            if (result.findings.Count == 0 && result.notMeasured.Count == 0)
+                AddBody(content, L("result.goodDetail"), ref y);
+
+            // Pictures of the positions, two per row.
+            GameObject viewer = null;
+            if (snapshots != null && snapshots.Count > 0)
             {
-                var head = Ui.Text(root, "ListLabel", new Vector2(0.5f, 0.6f), new Vector2(940, 80), 46);
-                head.font = Ui.HeavyFont;
-                head.alignment = TextAnchor.MiddleLeft;
-                head.color = cfg.PostureLineColor;
-                head.text = label;
-                var body = Ui.Text(root, "List", new Vector2(0.5f, 0.44f), new Vector2(940, 520), 44);
-                body.alignment = TextAnchor.UpperLeft;
-                body.lineSpacing = 1.15f;
-                body.text = list.ToString().TrimEnd();
-                FitText(body, 30, 44);
-            }
-            else
-            {
-                var calm = Ui.Text(root, "AllMeasured", new Vector2(0.5f, 0.5f), new Vector2(940, 300), 44);
-                calm.color = new Color(0.85f, 0.88f, 0.92f);
-                calm.text = L("result.goodDetail");
-                FitText(calm, 30, 44);
+                AddLabel(content, L("result.positions"), ref y);
+                var hint = AddBody(content, L("result.positionsHint"), ref y, 36);
+                hint.color = new Color(0.78f, 0.82f, 0.88f);
+                y += 10f;
+                viewer = new GameObject("ViewerHolder", typeof(RectTransform));
+                viewer.transform.SetParent(root, false);
+                var vh = (RectTransform)viewer.transform;
+                vh.anchorMin = Vector2.zero;
+                vh.anchorMax = Vector2.one;
+                vh.offsetMin = vh.offsetMax = Vector2.zero;
+                int index = 0;
+                for (int i = 0; i < snapshots.Count; i += 2)
+                {
+                    for (int c = 0; c < 2 && i + c < snapshots.Count; c++)
+                    {
+                        int at = index++;
+                        float x = (c == 0 ? -1f : 1f) * (CardWidth * 0.5f + 12f);
+                        if (i + 1 >= snapshots.Count) x = 0f; // a last single card sits in the middle
+                        var cardGo = BuildCard(content, snapshots[at], flagged, x, y);
+                        var holder = viewer.transform;
+                        cardGo.onClick.AddListener(() => OpenViewer(holder, snapshots, at, flagged));
+                    }
+                    y += CardImageHeight + CardCaption + 24f;
+                }
+                y += Gap * 0.5f;
             }
 
             // Shown on every result, whatever it says.
             var noteBack = cfg.BubbleBorderColor;
             noteBack.a = 0.22f;
-            var note = Ui.Panel(root, "NotDiagnosis", new Vector2(0.5f, 0.235f), new Vector2(980, 170), noteBack, rounded: true);
-            var noteText = Ui.Text(note.rectTransform, "Text", new Vector2(0.5f, 0.62f), new Vector2(920, 70), 50);
+            var note = Ui.Panel(content, "NotDiagnosis", Vector2.zero, new Vector2(ContentWidth, 190), noteBack, rounded: true);
+            Place(note.rectTransform, ref y, 190f);
+            var noteText = Ui.Text(note.rectTransform, "Text", new Vector2(0.5f, 0.64f), new Vector2(ContentWidth - 60f, 70), 50);
             noteText.font = Ui.HeavyFont;
             noteText.text = L("result.notDiagnosis");
-            var limits = Ui.Text(note.rectTransform, "Limits", new Vector2(0.5f, 0.24f), new Vector2(920, 60), 30);
+            var limits = Ui.Text(note.rectTransform, "Limits", new Vector2(0.5f, 0.26f), new Vector2(ContentWidth - 60f, 70), 30);
             limits.color = new Color(0.8f, 0.83f, 0.88f);
             limits.text = L("results.note");
             FitText(limits, 22, 30);
+            y += Gap;
 
+            content.sizeDelta = new Vector2(Width, y);
+
+            // Fixed bottom bar.
+            var bar = Ui.Panel(root, "BottomBar", new Vector2(0.5f, 0f), new Vector2(4000, BottomBar), cfg.BackgroundColor);
+            bar.rectTransform.pivot = new Vector2(0.5f, 0f);
+            bar.raycastTarget = true;
             var details = BuildDetails(root, values, poses);
             details.SetActive(false);
-
             var choice = Choice.None;
-            var showDetails = Ui.Button(root, "Details", L("result.details"), new Vector2(0.27f, 0.09f), new Vector2(460, 140));
+            var showDetails = Ui.Button(bar.rectTransform, "Details", L("result.details"), new Vector2(0.5f, 0.5f), new Vector2(460, 140));
+            ((RectTransform)showDetails.transform).anchoredPosition = new Vector2(-250f, 0f);
             showDetails.onClick.AddListener(() => details.SetActive(true));
-            var again = Ui.Button(root, "CheckAgain", L("result.again"), new Vector2(0.73f, 0.09f), new Vector2(460, 140));
+            var again = Ui.Button(bar.rectTransform, "CheckAgain", L("result.again"), new Vector2(0.5f, 0.5f), new Vector2(460, 140));
+            ((RectTransform)again.transform).anchoredPosition = new Vector2(250f, 0f);
             again.onClick.AddListener(() => choice = Choice.CheckAgain);
-            details.transform.SetAsLastSibling(); // over the buttons when open
+            details.transform.SetAsLastSibling();
+            if (viewer != null) viewer.transform.SetAsLastSibling();
 
             while (choice == Choice.None) yield return null;
             Object.Destroy(canvas.gameObject);
+        }
+
+        /// <summary>A full-height vertical scroll area above the bottom bar; returns its content (top-anchored).</summary>
+        static RectTransform BuildScroll(Transform root)
+        {
+            var view = Ui.Panel(root, "Scroll", new Vector2(0.5f, 0.5f), Vector2.zero, new Color(0f, 0f, 0f, 0f));
+            view.raycastTarget = true; // drag anywhere
+            var vr = view.rectTransform;
+            vr.anchorMin = Vector2.zero;
+            vr.anchorMax = Vector2.one;
+            vr.offsetMin = new Vector2(0f, BottomBar);
+            vr.offsetMax = Vector2.zero;
+            view.gameObject.AddComponent<RectMask2D>();
+
+            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(vr, false);
+            content.anchorMin = content.anchorMax = new Vector2(0.5f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(Width, 100f);
+
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = vr;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 40f;
+            return content;
+        }
+
+        /// <summary>Puts an element at <paramref name="y"/> from the top of the content and moves y past it.</summary>
+        static void Place(RectTransform rt, ref float y, float height)
+        {
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -y);
+            y += height;
+        }
+
+        static Text Add(RectTransform content, Text t, ref float y, float height)
+        {
+            Place(t.rectTransform, ref y, height);
+            return t;
+        }
+
+        static void AddLabel(RectTransform content, string text, ref float y)
+        {
+            var t = Ui.Text(content, "Label", Vector2.zero, new Vector2(ContentWidth, 70), 46);
+            t.font = Ui.HeavyFont;
+            t.alignment = TextAnchor.MiddleLeft;
+            t.color = AppConfig.Current.PostureLineColor;
+            t.text = text;
+            Place(t.rectTransform, ref y, 70f);
+            y += 6f;
+        }
+
+        static Text AddBody(RectTransform content, string text, ref float y, int size = 44)
+        {
+            float h = TextHeight(text, size, ContentWidth, heavy: false, lineSpacing: 1.15f) + 10f;
+            var t = Ui.Text(content, "Body", Vector2.zero, new Vector2(ContentWidth, h), size);
+            t.alignment = TextAnchor.UpperLeft;
+            t.lineSpacing = 1.15f;
+            t.text = text;
+            Place(t.rectTransform, ref y, h);
+            y += Gap;
+            return t;
+        }
+
+        /// <summary>Height a text needs at a fixed size and width (reference pixels).</summary>
+        static float TextHeight(string text, int size, float width, bool heavy, float lineSpacing = 1f)
+        {
+            var settings = new TextGenerationSettings
+            {
+                font = heavy ? Ui.HeavyFont : Ui.Font,
+                fontSize = size,
+                fontStyle = FontStyle.Normal,
+                lineSpacing = lineSpacing,
+                richText = true,
+                scaleFactor = 1f,
+                generationExtents = new Vector2(width, 0f),
+                horizontalOverflow = HorizontalWrapMode.Wrap,
+                verticalOverflow = VerticalWrapMode.Overflow,
+                textAnchor = TextAnchor.UpperLeft,
+                pivot = Vector2.zero,
+                color = Color.white,
+                updateBounds = false,
+            };
+            var gen = new TextGenerator();
+            return gen.GetPreferredHeight(text, settings);
+        }
+
+        static Button BuildCard(RectTransform content, PositionSnapshot snap, ICollection<ResultLogic.Sign> flagged, float x, float y)
+        {
+            var cfg = AppConfig.Current;
+            var back = new Color(1f, 1f, 1f, 0.08f);
+            var cardImg = Ui.Panel(content, "PositionCard", Vector2.zero, new Vector2(CardWidth, CardImageHeight + CardCaption), back, rounded: true);
+            cardImg.raycastTarget = true;
+            var rt = cardImg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(x, -y);
+
+            var pic = SnapshotView.Build(rt, snap, new Vector2(CardWidth - 20f, CardImageHeight - 20f), flagged);
+            pic.anchorMin = pic.anchorMax = new Vector2(0.5f, 1f);
+            pic.pivot = new Vector2(0.5f, 1f);
+            pic.anchoredPosition = new Vector2(0f, -10f);
+
+            var cap = Ui.Text(rt, "Caption", new Vector2(0.5f, 0f), new Vector2(CardWidth - 30f, CardCaption), 36);
+            cap.rectTransform.pivot = new Vector2(0.5f, 0f);
+            cap.font = Ui.HeavyFont;
+            cap.text = snap.caption;
+            cap.color = snap.kind == PositionSnapshot.Kind.Pose && !snap.held ? new Color(0.75f, 0.78f, 0.84f) : Color.white;
+            FitText(cap, 24, 36);
+
+            var button = cardImg.gameObject.AddComponent<Button>();
+            button.targetGraphic = cardImg;
+            var colors = button.colors;
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
+            button.colors = colors;
+            return button;
+        }
+
+        /// <summary>Full-screen picture with previous / next and close; tap the picture to close.</summary>
+        static void OpenViewer(Transform holder, IReadOnlyList<PositionSnapshot> snapshots, int index,
+                               ICollection<ResultLogic.Sign> flagged)
+        {
+            for (int i = holder.childCount - 1; i >= 0; i--) Object.Destroy(holder.GetChild(i).gameObject);
+            var cfg = AppConfig.Current;
+            var snap = snapshots[index];
+
+            // Fills the screen whatever its height: buttons and caption along the bottom, the picture above.
+            var back = Ui.Panel(holder, "Viewer", new Vector2(0.5f, 0.5f), Vector2.zero, cfg.BackgroundColor);
+            back.raycastTarget = true;
+            var br = back.rectTransform;
+            br.anchorMin = Vector2.zero;
+            br.anchorMax = Vector2.one;
+            br.offsetMin = br.offsetMax = Vector2.zero;
+            var closeAll = back.gameObject.AddComponent<Button>();
+            closeAll.transition = Selectable.Transition.None;
+            var go = back.gameObject;
+            closeAll.onClick.AddListener(() => Object.Destroy(go));
+
+            var canvasRect = ((RectTransform)holder.GetComponentInParent<Canvas>().transform).rect;
+            const float bottom = 300f, top = 110f;
+            float maxH = Mathf.Max(400f, canvasRect.height - bottom - top);
+            var picSize = new Vector2(1000f, Mathf.Min(1500f, maxH));
+            var pic = SnapshotView.Build(br, snap, picSize, flagged);
+            pic.anchorMin = pic.anchorMax = new Vector2(0.5f, 0f);
+            pic.pivot = new Vector2(0.5f, 0f);
+            pic.anchoredPosition = new Vector2(0f, bottom + (maxH - picSize.y) * 0.5f);
+
+            var cap = Ui.Text(br, "Caption", new Vector2(0.5f, 0f), new Vector2(1000, 90), 50);
+            cap.rectTransform.anchoredPosition = new Vector2(0f, 240f);
+            cap.font = Ui.HeavyFont;
+            cap.text = snap.caption;
+
+            if (snapshots.Count > 1)
+            {
+                int prev = (index - 1 + snapshots.Count) % snapshots.Count;
+                int next = (index + 1) % snapshots.Count;
+                var p = Ui.Button(br, "Previous", "<", new Vector2(0.5f, 0f), new Vector2(150, 150));
+                ((RectTransform)p.transform).anchoredPosition = new Vector2(-420f, 110f);
+                p.onClick.AddListener(() => OpenViewer(holder, snapshots, prev, flagged));
+                var n = Ui.Button(br, "Next", ">", new Vector2(0.5f, 0f), new Vector2(150, 150));
+                ((RectTransform)n.transform).anchoredPosition = new Vector2(420f, 110f);
+                n.onClick.AddListener(() => OpenViewer(holder, snapshots, next, flagged));
+            }
+            var close = Ui.Button(br, "Close", L("result.close"), new Vector2(0.5f, 0f), new Vector2(400, 150));
+            ((RectTransform)close.transform).anchoredPosition = new Vector2(0f, 110f);
+            close.onClick.AddListener(() => Object.Destroy(go));
         }
 
         /// <summary>The numbers behind the result, with out-of-range values marked; closes with its button.</summary>

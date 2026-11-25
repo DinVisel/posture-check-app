@@ -29,11 +29,9 @@ The prototype needs 10 of the 22 parts, two of them simplified; everything after
 | Full measurements and result logic | 7 | Full app only |  |
 | Badge for finishing | 7 | Full app only |  |
 | Parent result screen | 8 | Full app only |  |
-| "Find a specialist" list and doctor report | 8 | Full app only |  |
-| Reminder notification and next-check date | 2, 8 | Full app only |  |
-| Child profiles | 2 | Full app only |  |
+| Pictures of the positions on the parent screen | 8 | Full app only | Memory only, never saved |
+| Reminder notification for the next check | 8 | Full app only | Scheduled on the phone; no date is saved |
 | Voice lines and sound effects | All | Full app only |  |
-| Saving results on the phone | 8 | Full app only |  |
 
 ## 2. The prototype: from "Start check" to the posture line
 
@@ -61,7 +59,7 @@ The scan step adds time and a phone-handling step to the flow. The prototype tes
 - [ ] Swapping the mascot image, colours and names needs no code change (config file and content folder only)
 - [ ] Nothing is recorded or uploaded
 
-**Not in the prototype:** side view, guided poses, walking, results, parent screens, voice, saving. The code is structured so these slot in later without rewriting the prototype.
+**Not in the prototype:** side view, guided poses, walking, results, parent screens, voice. The code is structured so these slot in later without rewriting the prototype.
 
 ## 3. Tech approach and stack
 
@@ -89,8 +87,6 @@ The XR Interaction Toolkit is not used: it handles controller and hand input in 
 | Assets | `Assets/StreamingAssets/Content` folder the design team fills; code loads by file name | Yes, with placeholders |
 | Builds | Android APK shared directly; iPhone through Xcode on the Mac, TestFlight for testers | Yes |
 | Sound and voice | Audio files from the design team, Unity `AudioSource` | No |
-| Saving results | JSON file in the app's data folder, angles and dates only | No |
-| Report export | PDF made on the phone, shared through the phone's share menu | No |
 | Reminders | Local notifications (Unity Mobile Notifications package) | No |
 
 Storyboard fix: BlazePose tracks 33 landmarks, not 17. Change Frame 4 to "33 body points" or "key body points".
@@ -115,11 +111,10 @@ Prototype states: `Start` → `FloorScan` → `TurnPhone` → `Setup` → `ScanF
 | `Mascot.cs` | Shows the mascot and its speech bubble; later moods and copying | Prototype (image + bubble) |
 | `Measure.cs` | Angles, smoothing, visibility checks | Prototype (shoulder tilt only) |
 | `ResultLogic.cs` | Turns measurements into flags and the result | Full app |
-| `Storage.cs` | Saves angles and dates on the phone | Full app |
-| `Report.cs` | Parent screen, specialist list, PDF report | Full app |
+| `PositionSnapshot.cs` | Still pictures of the positions for the parent screen (memory only) | Full app |
 | `AudioPlayer.cs` | Voice lines and sounds | Full app |
 
-**Data and privacy (all phases):** camera frames are processed on the phone and thrown away. Nothing is sent to a server; the full app saves only angles and dates.
+**Data and privacy (all phases):** camera frames are processed on the phone and thrown away, except a few still pictures of the positions kept in memory for the parent screen until the check ends. Nothing is sent to a server and nothing is saved: results exist only until the check is closed or started again. There are no child profiles.
 
 ## 5. Handoff from the design team
 
@@ -135,7 +130,7 @@ The code ships with neutral placeholders and loads every visual, name and line f
 | Mascot's lines for the prototype flow | Sheet: line id, text | Yes | Storyboard text |
 | Mascot moods (copying, happy, waving) | Sprite sheet, or 3D model with animations | No |  |
 | Ghost outline, stepping stones, badge | PNG (or 3D model) | No |  |
-| Result, referral and report screens | Figma frames | No |  |
+| Result screen with position pictures | Figma frames | No |  |
 | Voice lines and sounds | MP3 or WAV, named by line id | No |  |
 | Result and referral wording | Sheet, reviewed by the lecturer | No |  |
 
@@ -164,7 +159,7 @@ The full app measures five values; the prototype uses only shoulder tilt, live, 
 **Result (full app)**
 
 - 0 flags: "Looks good. Next check in 3 months."
-- 1 or more flags: "We found signs worth showing a doctor. We suggest a check-up with a paediatrician or physiotherapist." Then the flagged signs in plain words.
+- 1 or more flags: "We noticed a few signs. You may think of seeing a doctor." Then the flagged signs in plain words.
 - Every result screen says "This is not a diagnosis." The child sees only the badge, never the flags.
 
 Open question: who reviews the thresholds and wording? Ask the lecturer whether a physiotherapist can check them before the full-app test.
@@ -179,7 +174,7 @@ Three phases, built in this order so each one leaves a working app. The dates ar
 | --- | --- | --- |
 | 1 Prototype | Unity project and builds, config and content loading, start screen, floor scan, turn tracking, front camera, BlazePose, setup hints, floor star, live posture line, shoulder tilt colour, mascot image + bubble | The checklist in section 2 passes |
 | 2 Core check | Side-view scan, mascot copying the posture, guided poses with ghost and hold timer, walking check, all five measurements | One person can do the whole check and get stable values 3 times in a row |
-| 3 Full app | Result logic, badge, parent result screen, specialist list, PDF report, saving, reminders, voice and sounds | The usability targets in section 8 are met |
+| 3 Full app | Result logic, badge, parent result screen with position pictures, reminders, voice and sounds | The usability targets in section 8 are met |
 
 **Order inside Phase 1:** empty builds on both phones, then front camera and BlazePose on both phones (day 1–3), then the posture line and shoulder colour, then the floor scan and the turn, then setup hints and the star, then config, placeholders and the start screen. If time runs short, the posture line is the one part the demo cannot lose; the floor scan can fall back to the ankle-based star.
 
@@ -250,7 +245,7 @@ The demo is the flow from section 2, done live with one teammate as the child.
 | --- | --- |
 | 1 Prototype | Android APK and iPhone build (TestFlight or installed from Xcode), GitHub repository, screen recording of the flow as a backup for the live demo |
 | 2 Core check | Side view, guided poses, walking check, measurements |
-| 3 Full app | Result and parent screens, specialist list, report, saving, reminders, voice; usability test notes |
+| 3 Full app | Result and parent screens with position pictures, reminders, voice; usability test notes |
 
 ## Sources
 
