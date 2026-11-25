@@ -1,15 +1,15 @@
 {
-  "appName": "App",
-  "mascotName": "Mascot",
-
+  "appName": "PostureQuest AR",
+  "mascotName": "Tiko",
   "colors": {
-    "ui": "#9E9E9E",
-    "postureLine": "#FFFFFF",
+    "ui": "#0D9488",
+    "postureLine": "#2DD4BF",
     "postureLineOutOfRange": "#FF8C00",
     "ghost": "#FFFFFF80",
-    "ghostMatched": "#4CD964E6"
+    "ghostMatched": "#10B981E6",
+    "bubbleBorder": "#14B8A6",
+    "background": "#0F172A"
   },
-
   "assets": {
     "_note": "Image files in StreamingAssets/Content. Replace a file with the same name, or change the name here.",
     "mascotIdle": "mascot_idle.png",
@@ -20,37 +20,38 @@
     "steppingStone": "",
     "floorMarker": "floor_circle.png"
   },
-
   "mascot": {
     "_note": "While copying, the mascot tilts by the child's shoulder/hip tilt times copyGain, up to copyMaxDeg.",
     "copyGain": 2.0,
     "copyMaxDeg": 20.0,
     "copyFollowSeconds": 0.15
   },
-
   "lines": {
     "start.greeting": "Hi! I'm {mascot}. Let's check how you stand!",
     "start.button": "Start check",
-    "scan.pointAtFloor": "Point the camera at the floor where your child will stand.",
-    "scan.noFloor": "Point at the floor in a lit area.",
-    "scan.found": "Floor found!",
+    "scan.pointAtFloor": "Point the camera down at the floor where your child will stand.",
+    "scan.noFloor": "Try pointing at a well-lit floor area.",
+    "scan.found": "Spot found! Tap below to lock it in.",
     "scan.useSpot": "Use this spot",
-    "scan.skip": "Skip",
-    "scan.unavailable": "Floor scan is not available on this phone. Skipping it.",
-    "turn.instruction": "Turn the phone around and put it here, screen facing the room.",
-    "turn.continue": "Continue",
-    "setup.stepIn": "Step in front of the camera.",
-    "setup.stepBack": "Step back",
-    "setup.moveLeft": "Move left",
-    "setup.moveRight": "Move right",
-    "setup.standOnStar": "Stand on the circle!",
-    "front.holdStill": "Stand still like a statue!",
-    "front.tryAgain": "Oops, you moved! Let's try once more.",
-    "front.done": "Great job!",
-    "side.turn": "Now turn sideways, like you are walking past me!",
-    "side.holdStill": "Stand still and look straight ahead!",
-    "side.tryAgain": "Oops, you moved! Let's try once more.",
-    "side.done": "Super! All done for now.",
+    "scan.skip": "Skip scan",
+    "scan.unavailable": "Floor scan isn't available on this phone. Skipping ahead!",
+    "scan.lookAround": "Move the phone slowly from side to side to find the floor.",
+    "scan.locked": "Got it! That's the spot.",
+    "turn.instruction": "Turn the phone around and prop it up here, screen facing the room.",
+    "turn.continue": "I'm ready",
+    "setup.stepIn": "Step in front of the camera so I can see you!",
+    "setup.stepBack": "Take one step back",
+    "setup.moveLeft": "Move a little left",
+    "setup.moveRight": "Move a little right",
+    "setup.standOnStar": "Jump onto the circle!",
+    "front.holdStill": "Freeze like a statue!",
+    "front.tryAgain": "Oops, tiny wiggle! Let's try once more.",
+    "front.done": "Awesome job!",
+    "front.almost": "Almost there, keep still!",
+    "side.turn": "Now turn sideways, like you're walking past me!",
+    "side.holdStill": "Hold still and look straight ahead!",
+    "side.tryAgain": "Oops, you moved! One more quick try.",
+    "side.done": "Supercircle! Check complete.",
     "poses.faceMe": "Turn to face me again!",
     "poses.airplane": "Be an airplane! Arms out wide.",
     "poses.reachUp": "Reach up to the sky!",
@@ -58,10 +59,12 @@
     "poses.hold": "Hold it...",
     "poses.great": "Great pose!",
     "poses.next": "Let's try the next one.",
+    "poses.almost": "Almost! Keep holding!",
     "walk.toStart": "Go back to the circle!",
     "walk.towardMe": "Walk to me on the stones!",
     "walk.back": "Now walk back to the circle!",
     "walk.done": "You walked like a pro!",
+    "walk.again": "Nice walking! One more time.",
     "results.title": "Check results",
     "results.ShoulderTilt": "Shoulder tilt",
     "results.HipTilt": "Hip tilt",
@@ -72,9 +75,9 @@
     "results.FootRight": "Right foot angle",
     "results.poses": "Poses held",
     "results.flag": "(outside range)",
-    "results.note": "Placeholder limits, not clinically checked. This is not a diagnosis."
+    "results.note": "Placeholder limits, not clinically checked. This is not a diagnosis.",
+    "turn.shelfHint": "Lean it on a shelf at chest height."
   },
-
   "poses": [
     {
       "_note": "Placeholder poses. Angles are degrees from hanging down: 0 = down, 90 = out to the side, 180 = straight up. Segments: leftUpperArm, leftForearm, rightUpperArm, rightForearm, leftThigh, leftShin, rightThigh, rightShin. 'line' is a key in 'lines'.",
@@ -84,10 +87,22 @@
       "toleranceDeg": 25.0,
       "timeoutSeconds": 20.0,
       "targets": [
-        { "segment": "leftUpperArm", "angleDeg": 90 },
-        { "segment": "leftForearm", "angleDeg": 90 },
-        { "segment": "rightUpperArm", "angleDeg": 90 },
-        { "segment": "rightForearm", "angleDeg": 90 }
+        {
+          "segment": "leftUpperArm",
+          "angleDeg": 90
+        },
+        {
+          "segment": "leftForearm",
+          "angleDeg": 90
+        },
+        {
+          "segment": "rightUpperArm",
+          "angleDeg": 90
+        },
+        {
+          "segment": "rightForearm",
+          "angleDeg": 90
+        }
       ]
     },
     {
@@ -97,10 +112,22 @@
       "toleranceDeg": 25.0,
       "timeoutSeconds": 20.0,
       "targets": [
-        { "segment": "leftUpperArm", "angleDeg": 180 },
-        { "segment": "leftForearm", "angleDeg": 180 },
-        { "segment": "rightUpperArm", "angleDeg": 180 },
-        { "segment": "rightForearm", "angleDeg": 180 }
+        {
+          "segment": "leftUpperArm",
+          "angleDeg": 180
+        },
+        {
+          "segment": "leftForearm",
+          "angleDeg": 180
+        },
+        {
+          "segment": "rightUpperArm",
+          "angleDeg": 180
+        },
+        {
+          "segment": "rightForearm",
+          "angleDeg": 180
+        }
       ]
     },
     {
@@ -110,16 +137,33 @@
       "toleranceDeg": 25.0,
       "timeoutSeconds": 20.0,
       "targets": [
-        { "segment": "leftUpperArm", "angleDeg": 135 },
-        { "segment": "leftForearm", "angleDeg": 135 },
-        { "segment": "rightUpperArm", "angleDeg": 135 },
-        { "segment": "rightForearm", "angleDeg": 135 },
-        { "segment": "leftThigh", "angleDeg": 20 },
-        { "segment": "rightThigh", "angleDeg": 20 }
+        {
+          "segment": "leftUpperArm",
+          "angleDeg": 135
+        },
+        {
+          "segment": "leftForearm",
+          "angleDeg": 135
+        },
+        {
+          "segment": "rightUpperArm",
+          "angleDeg": 135
+        },
+        {
+          "segment": "rightForearm",
+          "angleDeg": 135
+        },
+        {
+          "segment": "leftThigh",
+          "angleDeg": 20
+        },
+        {
+          "segment": "rightThigh",
+          "angleDeg": 20
+        }
       ]
     }
   ],
-
   "thresholds": {
     "_note": "Placeholder values, not clinically checked.",
     "shoulderTiltDeg": 3.0,
@@ -138,7 +182,6 @@
     "smoothingSeconds": 0.5,
     "minVisibility": 0.6
   },
-
   "measurement": {
     "_note": "Each value is the median over a still window. stillTolerance is a fraction of torso length.",
     "stillWindowSeconds": 2.0,
@@ -150,7 +193,6 @@
     "sideMaxShoulderRatio": 0.35,
     "sideTurnTimeoutSeconds": 20.0
   },
-
   "walk": {
     "_note": "Stones run from the star towards the phone. Only walks towards the phone are measured; the child walks back to the star in between. Speeds are path lengths per second.",
     "stones": 4,
@@ -163,7 +205,21 @@
     "swingSpeed": 0.8,
     "stanceSampleSeconds": 0.5
   },
-
+  "voice": {
+    "_note": "Recorded lines go in StreamingAssets/Content/Voice, named by line id (e.g. scan.found.mp3). Lines without a recording are read by the phone's text-to-speech. A line on screen is spoken after stableSeconds and repeated after repeatSeconds of silence.",
+    "enabled": true,
+    "clipFolder": "Voice",
+    "clipExtensions": [".mp3", ".wav", ".ogg"],
+    "textToSpeech": true,
+    "language": "en-US",
+    "speechRate": 0.9,
+    "pitch": 1.15,
+    "volume": 1.0,
+    "stableSeconds": 0.6,
+    "repeatSeconds": 9.0,
+    "sounds": true,
+    "successSound": ""
+  },
   "camera": {
     "_note": "Front camera vertical field of view in degrees; tune per test phone.",
     "frontVerticalFovDeg": 60.0

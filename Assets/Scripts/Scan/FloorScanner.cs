@@ -15,6 +15,7 @@ namespace PostureCheck
     /// Floor scan with the back camera (step 1.5). Starts an AR session, finds horizontal planes,
     /// and casts a ray from the screen centre onto the floor; a preview star shows where the child
     /// will stand. The parent taps "Use this spot" or "Skip".
+    /// Detected floor is drawn with animated squares (<see cref="ScanSurface"/>) and the hints are spoken.
     /// The AR objects are built here at runtime and removed again by <see cref="Shutdown"/>, so the
     /// front camera can open afterwards. XR starts only here (not at app start).
     /// </summary>
@@ -41,6 +42,12 @@ namespace PostureCheck
         [SerializeField] float noFloorHintSeconds = 5f;
         [Tooltip("Seconds to wait for the AR session to start (includes installing ARCore on Android).")]
         [SerializeField] float sessionStartTimeout = 30f;
+        [Tooltip("Seconds without any floor before asking the parent to move the phone around.")]
+        [SerializeField] float lookAroundHintSeconds = 2.5f;
+        [Tooltip("Spacing of the squares drawn on the detected floor, metres.")]
+        [SerializeField] float surfaceCellSize = 0.1f;
+
+        static readonly int s_ScanFocus = Shader.PropertyToID("_ScanFocus");
 
         static string L(string key) => AppConfig.Current.Line(key);
 
@@ -57,6 +64,7 @@ namespace PostureCheck
         Button m_UseButton;
         Outcome m_Choice;
         bool m_LoaderStartedHere;
+        Material m_SurfaceMaterial;
         readonly List<ARRaycastHit> m_Hits = new();
 
         /// <summary>Runs the whole scan; finishes when the parent confirms or skips, or when AR is unavailable.</summary>
@@ -66,7 +74,7 @@ namespace PostureCheck
             Result = new FloorResult { outcome = Outcome.None, secondsToFindFloor = -1f };
             Ui.EnsureEventSystem();
             BuildUi();
-            m_Hint.text = L("scan.pointAtFloor");
+            SetHint("scan.pointAtFloor");
 
             yield return StartAr();
             if (m_ArRoot == null || !SessionStarted())
@@ -77,10 +85,12 @@ namespace PostureCheck
 
             float start = Time.realtimeSinceStartup;
             float found = -1f;
+            bool cheered = false;
             m_Choice = Outcome.None;
             while (m_Choice != Outcome.Skipped)
             {
                 bool anyFloor = LowestFloorHeight(out float floorY);
+                UpdateSurfaces(anyFloor, floorY);
                 if (anyFloor && found < 0f)
                 {
                     found = Time.realtimeSinceStartup - start;
@@ -93,10 +103,18 @@ namespace PostureCheck
                 m_Star.gameObject.SetActive(hit);
                 m_UseButton.interactable = hit;
                 if (hit) PlaceStar(pose.position, up);
+                Shader.SetGlobalVector(s_ScanFocus, hit ? new Vector4(pose.position.x, pose.position.y, pose.position.z, 1f) : Vector4.zero);
+                if (hit && !cheered)
+                {
+                    cheered = true; // a little sound the first time a spot can be chosen
+                    AudioPlayer.Success();
+                }
 
-                if (hit) m_Hint.text = L("scan.found");
-                else if (!anyFloor && Time.realtimeSinceStartup - start > noFloorHintSeconds) m_Hint.text = L("scan.noFloor");
-                else m_Hint.text = L("scan.pointAtFloor");
+                float searching = Time.realtimeSinceStartup - start;
+                if (hit) SetHint("scan.found");
+                else if (!anyFloor && searching > noFloorHintSeconds * 2f) SetHint("scan.noFloor");
+                else if (!anyFloor && searching > lookAroundHintSeconds) SetHint("scan.lookAround");
+                else SetHint("scan.pointAtFloor");
 
                 if (m_Choice == Outcome.Found && hit)
                 {
@@ -109,6 +127,9 @@ namespace PostureCheck
                         secondsToFindFloor = found,
                     };
                     Debug.Log($"FloorScanner: spot {Result.spotInCamera} up {Result.floorUpInCamera} (camera space)");
+                    m_Hint.text = L("scan.locked");
+                    AudioPlayer.SayNow("scan.locked");
+                    AudioPlayer.Success();
                     break;
                 }
                 if (m_Choice == Outcome.Found) m_Choice = Outcome.None; // lost the floor at the moment of the tap
@@ -116,14 +137,38 @@ namespace PostureCheck
             }
 
             if (m_Choice == Outcome.Skipped)
+            {
+                AudioPlayer.Stop();
                 Result = new FloorResult { outcome = Outcome.Skipped, secondsToFindFloor = found };
+            }
             Running = false;
+        }
+
+        /// <summary>Shows a hint line and speaks it once it has been up for a moment.</summary>
+        void SetHint(string key)
+        {
+            m_Hint.text = L(key);
+            AudioPlayer.Show(key);
+        }
+
+        /// <summary>Floor planes get the animated squares; higher planes (tables, sofas) and lost ones fade out.</summary>
+        void UpdateSurfaces(bool anyFloor, float floorY)
+        {
+            foreach (var plane in m_Planes.trackables)
+            {
+                var surface = plane.GetComponent<ScanSurface>();
+                if (surface == null) continue;
+                surface.Show = anyFloor && plane.alignment == PlaneAlignment.HorizontalUp &&
+                               plane.trackingState == TrackingState.Tracking && plane.subsumedBy == null &&
+                               plane.center.y <= floorY + floorTolerance;
+            }
         }
 
         IEnumerator Unavailable()
         {
             Debug.LogWarning("FloorScanner: AR is not available; skipping the floor scan.");
-            m_Hint.text = L("scan.unavailable");
+            SetHint("scan.unavailable");
+            AudioPlayer.SayNow("scan.unavailable");
             m_UseButton.gameObject.SetActive(false);
             yield return new WaitForSecondsRealtime(2f);
             Result = new FloorResult { outcome = Outcome.Unavailable, secondsToFindFloor = -1f };
@@ -136,6 +181,9 @@ namespace PostureCheck
             if (m_Canvas != null) Destroy(m_Canvas.gameObject);
             if (m_ArRoot != null) Destroy(m_ArRoot);
             m_ArRoot = null;
+            if (m_SurfaceMaterial != null) Destroy(m_SurfaceMaterial);
+            m_SurfaceMaterial = null;
+            Shader.SetGlobalVector(s_ScanFocus, Vector4.zero);
             yield return null; // let the AR components disable and stop their subsystems
 
             var manager = XRGeneralSettings.Instance != null ? XRGeneralSettings.Instance.Manager : null;
@@ -238,6 +286,7 @@ namespace PostureCheck
             origin.Camera = m_ArCamera;
             m_Planes = originGo.AddComponent<ARPlaneManager>();
             m_Planes.requestedDetectionMode = PlaneDetectionMode.Horizontal;
+            m_Planes.planePrefab = BuildSurfaceTemplate(m_ArRoot.transform);
             m_Raycaster = originGo.AddComponent<ARRaycastManager>();
 
             m_Star = BuildStar(originGo.transform);
@@ -264,6 +313,34 @@ namespace PostureCheck
             driver.positionInput = new InputActionProperty(position);
             driver.rotationInput = new InputActionProperty(rotation);
             driver.trackingStateInput = new InputActionProperty(state);
+        }
+
+        /// <summary>
+        /// The plane prefab AR Foundation copies for every detected plane: <see cref="ScanSurface"/> with the
+        /// animated-squares material. It sits under an inactive holder, so the template itself never runs,
+        /// while its copies (placed under the XR Origin's trackables) are active.
+        /// </summary>
+        GameObject BuildSurfaceTemplate(Transform parent)
+        {
+            var holder = new GameObject("Templates");
+            holder.SetActive(false);
+            holder.transform.SetParent(parent, false);
+
+            var shader = Resources.Load<Shader>("Shaders/ScanSurface");
+            if (shader == null)
+            {
+                Debug.LogWarning("FloorScanner: Resources/Shaders/ScanSurface shader missing; the floor will not be drawn.");
+                return null;
+            }
+            m_SurfaceMaterial = new Material(shader) { name = "ScanSurface" };
+            m_SurfaceMaterial.SetColor("_Color", AppConfig.Current.PostureLineColor);
+            m_SurfaceMaterial.SetFloat("_Cell", surfaceCellSize);
+
+            var go = new GameObject("Scan Surface", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(holder.transform, false);
+            go.GetComponent<MeshRenderer>().sharedMaterial = m_SurfaceMaterial;
+            go.AddComponent<ScanSurface>(); // adds the ARPlane too
+            return go;
         }
 
         Transform BuildStar(Transform parent)
@@ -296,11 +373,13 @@ namespace PostureCheck
             m_Canvas = Ui.Canvas("ScanCanvas", transform, 20);
             var root = m_Canvas.transform;
 
-            Ui.Panel(root, "HintBackground", new Vector2(0.5f, 0.9f), new Vector2(1000, 220), new Color(0, 0, 0, 0.55f));
+            var hintBack = AppConfig.Current.BackgroundColor;
+            hintBack.a = 0.75f; // see-through over the camera image
+            Ui.Panel(root, "HintBackground", new Vector2(0.5f, 0.9f), new Vector2(1000, 220), hintBack, rounded: true);
             m_Hint = Ui.Text(root, "Hint", new Vector2(0.5f, 0.9f), new Vector2(940, 200), 52);
 
             // Aiming ring in the centre: the spot under it is the one that gets chosen.
-            Ui.Panel(root, "Reticle", new Vector2(0.5f, 0.5f), new Vector2(24, 24), Color.white);
+            Ui.Panel(root, "Reticle", new Vector2(0.5f, 0.5f), new Vector2(24, 24), Color.white, rounded: true);
 
             var skip = Ui.Button(root, "Skip", L("scan.skip"), new Vector2(0.25f, 0.08f), new Vector2(400, 140));
             skip.onClick.AddListener(() => m_Choice = Outcome.Skipped);

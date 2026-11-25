@@ -55,10 +55,17 @@ namespace PostureCheck
 
             Ui.EnsureEventSystem();
             var canvas = BuildUi();
+            AudioPlayer.SayNow("turn.instruction");
+            bool shelfSaid = false;
 
             float yaw = 0f, still = 0f;
             while (!m_Continue)
             {
+                if (!shelfSaid && !AudioPlayer.Speaking)
+                {
+                    shelfSaid = true; // after the instruction, where to put it
+                    AudioPlayer.SayNow("turn.shelfHint");
+                }
                 if (gyro != null && gyro.enabled && gravity != null && gravity.enabled)
                 {
                     float dt = Time.unscaledDeltaTime;
@@ -73,6 +80,7 @@ namespace PostureCheck
 
             if (gyro != null && gyro.enabled) MeasuredTurnDeg = yaw;
             Destroy(canvas.gameObject);
+            AudioPlayer.Stop();
 
             if (scan.outcome == FloorScanner.Outcome.Found)
             {
@@ -117,30 +125,20 @@ namespace PostureCheck
         {
             var canvas = Ui.Canvas("TurnCanvas", transform, 20);
             var root = canvas.transform;
-            Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), new Color(0.12f, 0.12f, 0.12f));
-            var text = Ui.Text(root, "Instruction", new Vector2(0.5f, 0.75f), new Vector2(900, 400), 60);
+            Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), AppConfig.Current.BackgroundColor);
+            var text = Ui.Text(root, "Instruction", new Vector2(0.5f, 0.78f), new Vector2(900, 360), 60);
+            text.font = Ui.HeavyFont;
             text.text = AppConfig.Current.Line("turn.instruction");
 
-            // Placeholder "turn around" arrow: a U-turn made of bars.
-            var arrow = new GameObject("Arrow", typeof(RectTransform)).transform;
-            arrow.SetParent(root, false);
-            Ui.Place((RectTransform)arrow, new Vector2(0.5f, 0.45f), new Vector2(400, 400));
-            Bar(arrow, new Vector2(-120, 0), new Vector2(24, 260), 0);      // left side going up
-            Bar(arrow, new Vector2(0, 130), new Vector2(264, 24), 0);       // top
-            Bar(arrow, new Vector2(120, 40), new Vector2(24, 200), 0);      // right side going down
-            Bar(arrow, new Vector2(85, -40), new Vector2(24, 110), 45);     // arrow head
-            Bar(arrow, new Vector2(155, -40), new Vector2(24, 110), -45);
+            // A phone turning 180°, then where to put it.
+            PhoneFlipAnimation.Create(root, new Vector2(0.5f, 0.46f));
+            var shelf = Ui.Text(root, "ShelfHint", new Vector2(0.5f, 0.25f), new Vector2(900, 120), 46);
+            shelf.color = AppConfig.Current.PostureLineColor;
+            shelf.text = AppConfig.Current.Line("turn.shelfHint");
 
             var button = Ui.Button(root, "Continue", AppConfig.Current.Line("turn.continue"), new Vector2(0.5f, 0.12f), new Vector2(520, 140));
             button.onClick.AddListener(() => m_Continue = true);
             return canvas;
-        }
-
-        static void Bar(Transform parent, Vector2 pos, Vector2 size, float angle)
-        {
-            var img = Ui.Panel(parent, "Bar", new Vector2(0.5f, 0.5f), size, Color.white);
-            img.rectTransform.anchoredPosition = pos;
-            img.rectTransform.localRotation = Quaternion.Euler(0, 0, angle);
         }
     }
 }

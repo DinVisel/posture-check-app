@@ -25,6 +25,10 @@ namespace PostureCheck
             public string postureLineOutOfRange = "#FF8C00";
             public string ghost = "#FFFFFF80";
             public string ghostMatched = "#4CD964E6";
+            /// <summary>Speech bubble edge; it turns postureLineOutOfRange while a copied tilt is out of range.</summary>
+            public string bubbleBorder = "#14B8A6";
+            /// <summary>Full-screen backgrounds (start and turn screens) and the results panel.</summary>
+            public string background = "#0F172A";
         }
 
         /// <summary>One limb segment's target angle in a guided pose (see <see cref="PoseGuide.Segment"/>).</summary>
@@ -155,6 +159,30 @@ namespace PostureCheck
             public float frontVerticalFovDeg = 60f;
         }
 
+        [Serializable]
+        public class VoiceSettings
+        {
+            public bool enabled = true;
+            /// <summary>Recorded lines in StreamingAssets/Content/{clipFolder}/{line id}{ext}, e.g. Voice/scan.found.mp3.</summary>
+            public string clipFolder = "Voice";
+            public string[] clipExtensions = { ".mp3", ".wav", ".ogg" };
+            /// <summary>Lines without a recording are read out by the phone's text-to-speech.</summary>
+            public bool textToSpeech = true;
+            /// <summary>BCP-47 language tag for text-to-speech, e.g. "en-US".</summary>
+            public string language = "en-US";
+            /// <summary>1 = normal; children follow a slightly slower, higher voice more easily.</summary>
+            public float speechRate = 0.9f;
+            public float pitch = 1.15f;
+            public float volume = 1f;
+            /// <summary>A new instruction is spoken once it has been on screen this long (stops flicker chatter).</summary>
+            public float stableSeconds = 0.6f;
+            /// <summary>An instruction still on screen is repeated after this many seconds of silence (0 = never).</summary>
+            public float repeatSeconds = 9f;
+            /// <summary>Short sound on success moments (spot locked, pose held, step done); empty = built-in chime.</summary>
+            public string successSound = "";
+            public bool sounds = true;
+        }
+
         public string appName = "App";
         public string mascotName = "Mascot";
         public ColorSettings colors = new();
@@ -165,6 +193,7 @@ namespace PostureCheck
         public PoseSettings[] poses = DefaultPoses();
         public WalkSettings walk = new();
         public CameraSettings camera = new();
+        public VoiceSettings voice = new();
 
         // JsonUtility cannot read a dictionary, so "lines" is parsed separately.
         [NonSerialized] Dictionary<string, string> m_Lines = new();
@@ -179,8 +208,11 @@ namespace PostureCheck
             ["scan.useSpot"] = "Use this spot",
             ["scan.skip"] = "Skip",
             ["scan.unavailable"] = "Floor scan is not available on this phone. Skipping it.",
+            ["scan.lookAround"] = "Move the phone slowly from side to side.",
+            ["scan.locked"] = "Got it! That's the spot.",
             ["turn.instruction"] = "Turn the phone around and put it here, screen facing the room.",
             ["turn.continue"] = "Continue",
+            ["turn.shelfHint"] = "Lean it on a shelf at chest height.",
             ["setup.stepIn"] = "Step in front of the camera.",
             ["setup.stepBack"] = "Step back",
             ["setup.moveLeft"] = "Move left",
@@ -189,6 +221,7 @@ namespace PostureCheck
             ["front.holdStill"] = "Stand still like a statue!",
             ["front.tryAgain"] = "Oops, you moved! Let's try once more.",
             ["front.done"] = "Great job!",
+            ["front.almost"] = "Almost there, keep still!",
             ["side.turn"] = "Now turn sideways, like you are walking past me!",
             ["side.holdStill"] = "Stand still and look straight ahead!",
             ["side.tryAgain"] = "Oops, you moved! Let's try once more.",
@@ -200,10 +233,12 @@ namespace PostureCheck
             ["poses.hold"] = "Hold it...",
             ["poses.great"] = "Great pose!",
             ["poses.next"] = "Let's try the next one.",
+            ["poses.almost"] = "Almost! Keep holding!",
             ["walk.toStart"] = "Go back to the circle!",
             ["walk.towardMe"] = "Walk to me on the stones!",
             ["walk.back"] = "Now walk back to the circle!",
             ["walk.done"] = "You walked like a pro!",
+            ["walk.again"] = "Nice walking! One more time.",
             ["results.title"] = "Check results",
             ["results.ShoulderTilt"] = "Shoulder tilt",
             ["results.HipTilt"] = "Hip tilt",
@@ -222,6 +257,17 @@ namespace PostureCheck
         /// <summary>The loaded config; built-in defaults if the file is missing or broken.</summary>
         public static AppConfig Current => s_Current ??= Load();
 
+        /// <summary>Every line id, from the built-in defaults and config.json (for preloading voice recordings).</summary>
+        public IEnumerable<string> LineKeys
+        {
+            get
+            {
+                var keys = new HashSet<string>(DefaultLines.Keys);
+                keys.UnionWith(m_Lines.Keys);
+                return keys;
+            }
+        }
+
         /// <summary>A text line by key, with {app} and {mascot} filled in.</summary>
         public string Line(string key)
         {
@@ -237,6 +283,8 @@ namespace PostureCheck
         public Color PostureLineOutOfRangeColor => ParseColor(colors.postureLineOutOfRange, new Color(1f, 0.55f, 0f));
         public Color GhostColor => ParseColor(colors.ghost, new Color(1f, 1f, 1f, 0.5f));
         public Color GhostMatchedColor => ParseColor(colors.ghostMatched, new Color(0.3f, 0.85f, 0.4f, 0.9f));
+        public Color BubbleBorderColor => ParseColor(colors.bubbleBorder, new Color(0.08f, 0.72f, 0.65f));
+        public Color BackgroundColor => ParseColor(colors.background, new Color(0.06f, 0.09f, 0.16f));
 
         /// <summary>Loads an image from StreamingAssets/Content; null if missing.</summary>
         public static Texture2D LoadContentImage(string fileName)

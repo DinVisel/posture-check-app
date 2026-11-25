@@ -74,8 +74,9 @@ namespace PostureCheck
             Current = State.Start;
             mascot.SetVisible(true);
             mascot.SetMood(Mascot.Mood.Waving);
-            mascot.Say(L("start.greeting"));
+            mascot.Line("start.greeting", now: true);
             yield return startScreen.Run();
+            AudioPlayer.Stop();
             mascot.SetVisible(false);
 
             bool scan = !(Application.isEditor && skipFloorScanInEditor);
@@ -103,7 +104,8 @@ namespace PostureCheck
             yield return RunScan(State.ScanFront, FrontKinds, FrontNotReady, "front", giveUpSeconds: 0f);
             mascot.CopyFrom = null;
             mascot.SetMood(Mascot.Mood.Happy);
-            mascot.Say(L("front.done"));
+            mascot.Line("front.done", now: true);
+            AudioPlayer.Success();
             yield return new WaitForSeconds(1.5f);
             mascot.SetMood(Mascot.Mood.Idle);
 
@@ -124,7 +126,8 @@ namespace PostureCheck
             // Results go to the parent screens in Phase 3; until then the live line stays on.
             Current = State.Done;
             mascot.SetMood(Mascot.Mood.Happy);
-            mascot.Say(L("walk.done"));
+            mascot.Line("walk.done", now: true);
+            AudioPlayer.Success();
             ShowResults();
             while (true) yield return null;
         }
@@ -144,9 +147,13 @@ namespace PostureCheck
             var cfg = AppConfig.Current;
             var canvas = Ui.Canvas("ResultsCanvas", transform, 25); // above the overlays, below the mascot (30)
             var root = canvas.transform;
-            Ui.Panel(root, "Background", new Vector2(0.5f, 0.45f), new Vector2(1000, 1180), new Color(0f, 0f, 0f, 0.78f));
+            var back = cfg.BackgroundColor;
+            back.a = 0.9f;
+            Ui.Panel(root, "Background", new Vector2(0.5f, 0.45f), new Vector2(1000, 1180), back, rounded: true);
 
             var title = Ui.Text(root, "Title", new Vector2(0.5f, 0.71f), new Vector2(940, 110), 70);
+            title.font = Ui.HeavyFont;
+            title.color = cfg.PostureLineColor;
             title.text = L("results.title");
 
             string flagHex = "#" + ColorUtility.ToHtmlStringRGB(cfg.PostureLineOutOfRangeColor);
@@ -183,18 +190,31 @@ namespace PostureCheck
         {
             mascot.SetMood(Mascot.Mood.Idle);
             walkCheck.Begin(Floor);
-            float active = 0f;
+            float active = 0f, cheerUntil = 0f;
+            int passes = walkCheck.PassesDone;
             while (walkCheck.Current != WalkCheck.Phase.Done && active < AppConfig.Current.walk.timeoutSeconds)
             {
                 bool feet = walkCheck.FeetVisible;
                 Current = feet ? State.Walk : State.Setup;
                 if (feet) active += Time.deltaTime;
-                mascot.Say(!feet ? L("setup.stepIn") : walkCheck.Current switch
+                if (walkCheck.PassesDone > passes)
                 {
-                    WalkCheck.Phase.Toward => walkCheck.Facing ? L("walk.towardMe") : L("poses.faceMe"),
-                    WalkCheck.Phase.Back => L("walk.back"),
-                    _ => L("walk.toStart"),
-                });
+                    // A measured walk finished: cheer before asking for the walk back.
+                    passes = walkCheck.PassesDone;
+                    if (walkCheck.Current != WalkCheck.Phase.Done)
+                    {
+                        mascot.Line("walk.again", now: true);
+                        AudioPlayer.Success();
+                        cheerUntil = Time.time + 2f;
+                    }
+                }
+                if (Time.time >= cheerUntil)
+                    mascot.Line(!feet ? "setup.stepIn" : walkCheck.Current switch
+                    {
+                        WalkCheck.Phase.Toward => walkCheck.Facing ? "walk.towardMe" : "poses.faceMe",
+                        WalkCheck.Phase.Back => "walk.back",
+                        _ => "walk.toStart",
+                    });
                 yield return null;
             }
             if (walkCheck.Current != WalkCheck.Phase.Done) Debug.Log("Flow: walk timed out");
@@ -208,7 +228,7 @@ namespace PostureCheck
         /// One measuring step: setup hints until the whole body is in view, then <paramref name="notReady"/>'s
         /// line until the child is in place (null = ready), then hold still until every value has a median
         /// or is "could not measure". Leaving the view or the position pauses the measuring.
-        /// Lines come from "<paramref name="lines"/>.holdStill" and "<paramref name="lines"/>.tryAgain".
+        /// Lines come from "<paramref name="lines"/>.holdStill", ".tryAgain" and ".almost" (half the still window done).
         /// If the child is in view but not in place for <paramref name="giveUpSeconds"/> in total (0 = never),
         /// the missing values become "could not measure".
         /// </summary>
@@ -217,6 +237,7 @@ namespace PostureCheck
             MeasureSession session = null;
             float tryAgainUntil = 0f, notReadyTime = 0f;
             int seenFails = 0;
+            bool almostSaid = false;
             while (session == null || !session.Done)
             {
                 bool inView = measure.BodyInView;
@@ -238,10 +259,26 @@ namespace PostureCheck
                 {
                     seenFails = session.FailedTries;
                     tryAgainUntil = Time.time + 2.5f;
+                    almostSaid = false;
+                    mascot.Line(lines + ".tryAgain", now: true);
                 }
 
-                mascot.Say(!inView ? HintLine(measure.Hint)
-                         : block ?? (Time.time < tryAgainUntil ? L(lines + ".tryAgain") : L(lines + ".holdStill")));
+                if (!inView || block != null)
+                    mascot.Line(!inView ? HintKey(measure.Hint) : block);
+                else if (Time.time < tryAgainUntil)
+                    mascot.Line(lines + ".tryAgain");
+                else if (session != null && session.WindowProgress >= 0.5f && !almostSaid)
+                {
+                    // Halfway through standing still: one word of encouragement (the bubble keeps "hold still").
+                    almostSaid = true;
+                    mascot.Line(lines + ".holdStill");
+                    AudioPlayer.SayNow(lines + ".almost", aside: true);
+                }
+                else
+                {
+                    if (session == null || session.WindowProgress < 0.05f) almostSaid = false;
+                    mascot.Line(lines + ".holdStill");
+                }
                 yield return null;
             }
 
@@ -260,7 +297,10 @@ namespace PostureCheck
             {
                 if (p == null) continue;
                 poseGuide.Begin(p);
+                mascot.Say(L(p.line));
+                AudioPlayer.SayNow(p.line, repeat: true); // name the pose straight away; repeat it until it is done
                 float active = 0f;
+                bool almostSaid = false;
                 while (!poseGuide.Held && active < p.timeoutSeconds)
                 {
                     bool inView = measure.BodyInView;
@@ -268,10 +308,20 @@ namespace PostureCheck
                     Current = inView ? State.Poses : State.Setup;
                     poseGuide.Paused = !facing;
                     if (facing) active += Time.deltaTime;
-                    mascot.Say(!inView ? HintLine(measure.Hint)
-                             : !facing ? L("poses.faceMe")
-                             : poseGuide.Matched ? L("poses.hold")
-                             : L(p.line));
+                    if (facing && poseGuide.Matched && poseGuide.HoldProgress >= 0.5f && !almostSaid)
+                    {
+                        almostSaid = true;
+                        mascot.Line("poses.hold");
+                        AudioPlayer.SayNow("poses.almost", aside: true);
+                    }
+                    else
+                    {
+                        if (!poseGuide.Matched) almostSaid = false;
+                        mascot.Line(!inView ? HintKey(measure.Hint)
+                                  : !facing ? "poses.faceMe"
+                                  : poseGuide.Matched ? "poses.hold"
+                                  : p.line);
+                    }
                     yield return null;
                 }
 
@@ -280,21 +330,23 @@ namespace PostureCheck
                 m_PoseResults.Add(new PoseResult(p.id, held, active));
                 Debug.Log($"Flow: pose {p.id} {(held ? "held" : "skipped")} after {active:0.0} s");
                 mascot.SetMood(held ? Mascot.Mood.Happy : Mascot.Mood.Idle);
-                mascot.Say(held ? L("poses.great") : L("poses.next"));
+                mascot.Line(held ? "poses.great" : "poses.next", now: true);
+                if (held) AudioPlayer.Success();
                 yield return new WaitForSeconds(1.5f);
                 mascot.SetMood(Mascot.Mood.Idle);
             }
         }
 
-        /// <summary>Front scan: wait for the child to stand on the star, but not forever, since the star may be a little off.</summary>
+        /// <summary>Front scan: wait for the child to stand on the star, but not forever, since the star may be a little off.
+        /// Returns the line id to show, or null when ready.</summary>
         string FrontNotReady()
         {
             if (!floorStar.Visible || floorStar.FeetOnStar) return null;
             m_StarWait += Time.deltaTime;
-            return m_StarWait < starWaitSeconds ? L("setup.standOnStar") : null;
+            return m_StarWait < starWaitSeconds ? "setup.standOnStar" : null;
         }
 
-        string SideNotReady() => measure.IsSideways ? null : L("side.turn");
+        string SideNotReady() => measure.IsSideways ? null : "side.turn";
 
         void LogResults()
         {
@@ -305,13 +357,14 @@ namespace PostureCheck
             Debug.Log(log.ToString());
         }
 
-        string HintLine(Measure.SetupHint hint) => hint switch
+        /// <summary>The setup line id for a hint (null = nothing to say).</summary>
+        string HintKey(Measure.SetupHint hint) => hint switch
         {
-            Measure.SetupHint.StepBack => L("setup.stepBack"),
-            Measure.SetupHint.MoveLeft => L("setup.moveLeft"),
-            Measure.SetupHint.MoveRight => L("setup.moveRight"),
-            Measure.SetupHint.None => floorStar.Visible ? L("setup.standOnStar") : null,
-            _ => L("setup.stepIn"),
+            Measure.SetupHint.StepBack => "setup.stepBack",
+            Measure.SetupHint.MoveLeft => "setup.moveLeft",
+            Measure.SetupHint.MoveRight => "setup.moveRight",
+            Measure.SetupHint.None => floorStar.Visible ? "setup.standOnStar" : null,
+            _ => "setup.stepIn",
         };
     }
 }

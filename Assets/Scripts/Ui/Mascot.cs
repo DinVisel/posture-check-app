@@ -17,6 +17,8 @@ namespace PostureCheck
         const float Size = 260f;
         /// <summary>Gap from the top of the screen (reference pixels), clear of the status bar and notch.</summary>
         const float TopMargin = 90f;
+        /// <summary>Width of the speech bubble's coloured edge (reference pixels).</summary>
+        const float BubbleEdge = 8f;
 
         Canvas m_Canvas;
         RectTransform m_Body;
@@ -60,12 +62,19 @@ namespace PostureCheck
             m_Top = Half("Top", new Rect(0f, 0.5f, 1f, 0.5f), pivotY: 0f);
             m_Bottom = Half("Bottom", new Rect(0f, 0f, 1f, 0.5f), pivotY: 1f);
 
-            m_Bubble = Ui.Panel(root, "Bubble", new Vector2(0f, 1f), new Vector2(700, 200), new Color(1f, 1f, 1f, 0.92f));
+            // Rounded bubble: the outer panel is the coloured edge, the white panel sits inside it.
+            m_Bubble = Ui.Panel(root, "Bubble", new Vector2(0f, 1f), new Vector2(720, 240), AppConfig.Current.BubbleBorderColor, rounded: true);
             var b = m_Bubble.rectTransform;
             b.pivot = new Vector2(0f, 0.5f);
-            b.anchoredPosition = new Vector2(310, -TopMargin - Size / 2); // level with the mascot's middle
-            m_Text = Ui.Text(b, "Line", new Vector2(0.5f, 0.5f), new Vector2(660, 180), 50);
-            m_Text.color = Color.black;
+            b.anchoredPosition = new Vector2(300, -TopMargin - Size / 2); // level with the mascot's middle
+            var inner = Ui.Panel(b, "Inside", new Vector2(0.5f, 0.5f), new Vector2(720 - 2 * BubbleEdge, 240 - 2 * BubbleEdge),
+                                 new Color(1f, 1f, 1f, 0.95f), rounded: true);
+            // Large text so a child 2-3 m away can read it; shrinks only for long lines.
+            m_Text = Ui.Text(inner.rectTransform, "Line", new Vector2(0.5f, 0.5f), new Vector2(660, 210), 62);
+            m_Text.resizeTextForBestFit = true;
+            m_Text.resizeTextMinSize = 40;
+            m_Text.resizeTextMaxSize = 62;
+            m_Text.color = AppConfig.Current.BackgroundColor; // deep navy text
 
             SetMood(Mood.Idle);
             Say(null);
@@ -111,6 +120,11 @@ namespace PostureCheck
                 if (CopyFrom.Shoulders.Valid) topTarget = Copy(CopyFrom.Shoulders.Deg, cfg) * sign;
                 if (CopyFrom.Hips.Valid) bottomTarget = Copy(CopyFrom.Hips.Deg, cfg) * sign;
             }
+            // The bubble's edge turns the out-of-range colour while the copied tilt is past its threshold.
+            bool alert = Current == Mood.Copying && CopyFrom != null &&
+                         ((CopyFrom.Shoulders.Valid && CopyFrom.Shoulders.OutOfRange) || (CopyFrom.Hips.Valid && CopyFrom.Hips.OutOfRange));
+            m_Bubble.color = alert ? AppConfig.Current.PostureLineOutOfRangeColor : AppConfig.Current.BubbleBorderColor;
+
             float k = cfg.copyFollowSeconds <= 0f ? 1f : 1f - Mathf.Exp(-Time.deltaTime / cfg.copyFollowSeconds);
             m_TopDeg = Mathf.Lerp(m_TopDeg, topTarget, k);
             m_BottomDeg = Mathf.Lerp(m_BottomDeg, bottomTarget, k);
@@ -122,6 +136,11 @@ namespace PostureCheck
             float hop = Current == Mood.Happy ? Mathf.Abs(Mathf.Sin(m_MoodTime * 7f)) * 18f : 0f;
             m_Body.localRotation = Quaternion.Euler(0f, 0f, rock);
             m_Body.anchoredPosition = BodyPosition(hop);
+
+            // The bubble pulses gently while the line is being spoken.
+            float talk = AudioPlayer.Speaking ? 1f + 0.025f * Mathf.Abs(Mathf.Sin(Time.time * 11f)) : 1f;
+            var bs = m_Bubble.rectTransform.localScale.x;
+            m_Bubble.rectTransform.localScale = Vector3.one * Mathf.Lerp(bs, talk, 1f - Mathf.Exp(-Time.deltaTime * 20f));
         }
 
         /// <summary>Where the mascot's feet go: under the top margin, lifted by <paramref name="hop"/>.</summary>
@@ -130,7 +149,20 @@ namespace PostureCheck
         static float Copy(float deg, AppConfig.MascotSettings cfg) =>
             Mathf.Clamp(deg * cfg.copyGain, -cfg.copyMaxDeg, cfg.copyMaxDeg);
 
-        /// <summary>Shows a line in the speech bubble; null or empty hides the bubble.</summary>
+        /// <summary>
+        /// Shows the line with this id from config "lines" and speaks it (<see cref="AudioPlayer"/>).
+        /// Call it every frame for an instruction: it is spoken once it stays, and repeated while it stays.
+        /// <paramref name="now"/> = feedback for something that just happened: spoken at once, not repeated.
+        /// Null hides the bubble.
+        /// </summary>
+        public void Line(string key, bool now = false)
+        {
+            Say(string.IsNullOrEmpty(key) ? null : AppConfig.Current.Line(key));
+            if (now) AudioPlayer.SayNow(key);
+            else AudioPlayer.Show(key);
+        }
+
+        /// <summary>Shows a line in the speech bubble without speaking it; null or empty hides the bubble.</summary>
         public void Say(string line)
         {
             if (line == m_Line) return;
