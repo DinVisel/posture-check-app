@@ -622,6 +622,8 @@ MonoBehaviour:
   floorTolerance: 0.25
   noFloorHintSeconds: 5
   sessionStartTimeout: 30
+  lookAroundHintSeconds: 2.5
+  surfaceCellSize: 0.1
 --- !u!114 &1640492056
 MonoBehaviour:
   m_ObjectHideFlags: 0
