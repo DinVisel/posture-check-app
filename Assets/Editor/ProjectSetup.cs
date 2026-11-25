@@ -25,6 +25,7 @@ public static class ProjectSetup
         Android();
         IOS();
         XR();
+        Notifications();
         Folders();
         Scenes();
         AssetDatabase.SaveAssets();
@@ -53,6 +54,16 @@ public static class ProjectSetup
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
             new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
+    }
+
+    /// <summary>
+    /// Next-check reminder (step 3.5): it fires months later, so Android must reschedule it after a restart;
+    /// permission is asked only when the parent taps the reminder button, never at app launch.
+    /// </summary>
+    static void Notifications()
+    {
+        Unity.Notifications.NotificationSettings.AndroidSettings.RescheduleOnDeviceRestart = true;
+        Unity.Notifications.NotificationSettings.iOSSettings.RequestAuthorizationOnAppLaunch = false;
     }
 
     static void IOS()

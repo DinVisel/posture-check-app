@@ -185,6 +185,17 @@ namespace PostureCheck
             public bool sounds = true;
         }
 
+        /// <summary>The next-check reminder (a local notification the parent can ask for on the result screen).</summary>
+        [Serializable]
+        public class ReminderSettings
+        {
+            public bool enabled = true;
+            /// <summary>Months from the check to the reminder.</summary>
+            public int months = 3;
+            /// <summary>Hour of the day (0-23, phone's local time) the reminder shows.</summary>
+            public int hour = 17;
+        }
+
         public string appName = "App";
         public string mascotName = "Mascot";
         public ColorSettings colors = new();
@@ -196,6 +207,7 @@ namespace PostureCheck
         public WalkSettings walk = new();
         public CameraSettings camera = new();
         public VoiceSettings voice = new();
+        public ReminderSettings reminder = new();
 
         // JsonUtility cannot read a dictionary, so "lines" is parsed separately.
         [NonSerialized] Dictionary<string, string> m_Lines = new();
@@ -267,6 +279,14 @@ namespace PostureCheck
             ["result.details"] = "Measured values",
             ["result.again"] = "Check again",
             ["result.close"] = "Close",
+            ["reminder.button"] = "Remind me to check again in {months} months",
+            ["reminder.set"] = "Reminder set for {date}.",
+            ["reminder.denied"] = "Notifications are off for this app. Tap to open settings.",
+            ["reminder.unavailable"] = "Reminders are not available on this phone.",
+            ["reminder.title"] = "Time for a posture check!",
+            ["reminder.text"] = "It has been {months} months. {mascot} is ready for another check.",
+            ["reminder.channel"] = "Check reminders",
+            ["reminder.channelInfo"] = "A reminder when the next posture check is due.",
             ["result.positions"] = "Positions",
             ["result.positionsHint"] = "Tap a picture to see it bigger. Orange lines show what we noticed.",
             ["snap.front"] = "Standing, front",

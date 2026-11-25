@@ -94,6 +94,14 @@
     "result.details": "Measured values",
     "result.again": "Check again",
     "result.close": "Close",
+    "reminder.button": "Remind me to check again in {months} months",
+    "reminder.set": "Reminder set for {date}.",
+    "reminder.denied": "Notifications are off for this app. Tap to open settings.",
+    "reminder.unavailable": "Reminders are not available on this phone.",
+    "reminder.title": "Time for a posture check!",
+    "reminder.text": "It has been {months} months. {mascot} is ready for another check.",
+    "reminder.channel": "Check reminders",
+    "reminder.channelInfo": "A reminder when the next posture check is due.",
     "result.positions": "Positions",
     "result.positionsHint": "Tap a picture to see it bigger. Orange lines show what we noticed.",
     "snap.front": "Standing, front",
@@ -257,6 +265,12 @@
     "repeatSeconds": 9.0,
     "sounds": true,
     "successSound": ""
+  },
+  "reminder": {
+    "_note": "Next-check reminder: a local notification the parent can set on the result screen. The app saves nothing; the phone holds the reminder.",
+    "enabled": true,
+    "months": 3,
+    "hour": 17
   },
   "camera": {
     "_note": "Front camera vertical field of view in degrees; tune per test phone.",

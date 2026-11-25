@@ -15,7 +15,7 @@
 | Badge for finishing | 7 | The child sees only the badge, never the flags |
 | Parent result screen | 8 | "This is not a diagnosis." on every result |
 | Position pictures | 8 | Still pictures of the front, side and pose positions with the posture lines drawn on, shown on the parent screen; kept in memory only |
-| Reminder for the next check | 8 | Local notification scheduled from the result screen (Unity Mobile Notifications package); the date is not saved by the app |
+| Reminder for the next check | 8 | Local notification the parent sets from the result screen (Unity Mobile Notifications package); the phone holds it, the app saves nothing; generic text, no result in it |
 | Voice lines and sound effects | All | Audio files named by line id, played with `AudioSource` |
 
 ## Scripts
@@ -24,6 +24,7 @@
 | --- | --- |
 | `ResultLogic.cs` | Measurements → flags → result text |
 | `PositionSnapshot.cs` | Still pictures of the positions with their body points (memory only) |
+| `Reminder.cs` | Next-check notification: permission on tap, scheduled N months ahead, replaces an earlier one |
 | `AudioPlayer.cs` | Voice lines and sounds, keyed by line id |
 | `FlowController.cs` | Add states: `Badge`, `ParentResult` |
 

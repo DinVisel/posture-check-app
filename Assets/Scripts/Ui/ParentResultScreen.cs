@@ -34,7 +34,7 @@ namespace PostureCheck
         static string L(string key) => AppConfig.Current.Line(key);
 
         /// <summary>Shows the result; returns when the parent taps "Check again".</summary>
-        public static IEnumerator Run(Transform parent, ResultLogic.CheckResult result,
+        public static IEnumerator Run(MonoBehaviour host, ResultLogic.CheckResult result,
                                       IReadOnlyDictionary<MeasureKind, MeasureValue> values,
                                       IReadOnlyList<FlowController.PoseResult> poses,
                                       IReadOnlyList<PositionSnapshot> snapshots)
@@ -42,7 +42,7 @@ namespace PostureCheck
             var cfg = AppConfig.Current;
             AudioPlayer.Stop();
             Ui.EnsureEventSystem();
-            var canvas = Ui.Canvas("ParentResultCanvas", parent, 25);
+            var canvas = Ui.Canvas("ParentResultCanvas", host.transform, 25);
             var root = canvas.transform;
             Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), cfg.BackgroundColor);
 
@@ -91,6 +91,12 @@ namespace PostureCheck
             }
             if (result.findings.Count == 0 && result.notMeasured.Count == 0)
                 AddBody(content, L("result.goodDetail"), ref y);
+
+            if (cfg.reminder.enabled)
+            {
+                AddReminder(host, content, ref y);
+                y += Gap;
+            }
 
             // Pictures of the positions, two per row.
             GameObject viewer = null;
@@ -157,6 +163,58 @@ namespace PostureCheck
 
             while (choice == Choice.None) yield return null;
             Object.Destroy(canvas.gameObject);
+        }
+
+        /// <summary>
+        /// "Remind me to check again in N months": asks for notification permission, schedules the reminder,
+        /// then shows the date. If notifications are off, tapping again opens the phone's settings.
+        /// </summary>
+        static void AddReminder(MonoBehaviour host, RectTransform content, ref float y)
+        {
+            var cfg = AppConfig.Current;
+            const float h = 130f;
+            var button = Ui.Button(content, "Reminder", L("reminder.button").Replace("{months}", cfg.reminder.months.ToString()),
+                                   Vector2.zero, new Vector2(ContentWidth, h));
+            Place((RectTransform)button.transform, ref y, h);
+            var label = button.GetComponentInChildren<Text>();
+            label.fontSize = 42;
+            label.rectTransform.sizeDelta = new Vector2(ContentWidth - 60f, h);
+            FitText(label, 28, 42);
+
+            bool busy = false, denied = false;
+            button.onClick.AddListener(() =>
+            {
+                if (busy) return;
+                if (denied)
+                {
+                    Reminder.OpenSettings();
+                    denied = false;
+                    label.text = L("reminder.button").Replace("{months}", cfg.reminder.months.ToString());
+                    return;
+                }
+                busy = true;
+                var when = Reminder.NextCheck(System.DateTime.Now);
+                host.StartCoroutine(Reminder.Schedule(when, outcome =>
+                {
+                    busy = false;
+                    if (button == null) return; // screen already closed
+                    switch (outcome)
+                    {
+                        case Reminder.Outcome.Set:
+                            label.text = L("reminder.set").Replace("{date}", Reminder.FormatDate(when));
+                            button.interactable = false;
+                            break;
+                        case Reminder.Outcome.Denied:
+                            label.text = L("reminder.denied");
+                            denied = true;
+                            break;
+                        default:
+                            label.text = L("reminder.unavailable");
+                            button.interactable = false;
+                            break;
+                    }
+                }));
+            });
         }
 
         /// <summary>A full-height vertical scroll area above the bottom bar; returns its content (top-anchored).</summary>

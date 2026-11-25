@@ -142,7 +142,7 @@ namespace PostureCheck
             Current = State.ParentResult;
             Result = ResultLogic.Evaluate(m_Results, AppConfig.Current.thresholds);
             Debug.Log($"Flow: result {Result.outcome}, signs [{string.Join(", ", Result.findings)}], not measured [{string.Join(", ", Result.notMeasured)}]");
-            yield return ParentResultScreen.Run(transform, Result, m_Results, m_PoseResults, m_Snapshots);
+            yield return ParentResultScreen.Run(this, Result, m_Results, m_PoseResults, m_Snapshots);
 
             Current = State.Done;
             AudioPlayer.Stop();
