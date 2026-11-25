@@ -14,7 +14,7 @@ The app is built in three phases. Each phase leaves a working app, and each buil
 | --- | --- |
 | 1 Prototype | In progress: all steps (1.1–1.8) written; Android build works; waiting for design assets; iPhone build and the phone checklist pending |
 | 2 Core check | In progress: 2.1–2.4 written (measurement engine, front measurements, side view, guided poses with placeholder poses), untested on a phone |
-| 3 Full app | Not started |
+| 3 Full app | In progress: 3.1 result logic (with EditMode tests) and 3.2 badge + parent result screen written; 3.6 voice started early (text-to-speech until recordings arrive); untested on a phone |
 
 ## Ground rules (all phases)
 

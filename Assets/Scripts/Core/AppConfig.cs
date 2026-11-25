@@ -79,6 +79,8 @@ namespace PostureCheck
             /// <summary>Stepping stone image; empty or missing = a plain round stone.</summary>
             public string steppingStone = "";
             public string floorMarker = "floor_circle.png";
+            /// <summary>The child's badge at the end; empty or missing = a medal drawn in code.</summary>
+            public string badge = "";
         }
 
         [Serializable]
@@ -250,6 +252,33 @@ namespace PostureCheck
             ["results.poses"] = "Poses held",
             ["results.flag"] = "(outside range)",
             ["results.note"] = "Placeholder limits, not clinically checked. This is not a diagnosis.",
+            ["badge.title"] = "You did it!",
+            ["badge.name"] = "Super Stander badge",
+            ["badge.say"] = "You earned a badge! Now show it to your grown-up.",
+            ["badge.parentHold"] = "Grown-ups: press and hold",
+            ["result.parentTitle"] = "Results for grown-ups",
+            ["result.good"] = "Looks good. Next check in 3 months.",
+            ["result.goodDetail"] = "Everything we checked was within the expected range.",
+            ["result.signs"] = "We found signs worth showing a doctor. We suggest a check-up with a paediatrician or physiotherapist.",
+            ["result.incomplete"] = "No signs found in what we could measure, but some parts could not be measured. Please try the check again.",
+            ["result.signsLabel"] = "What we noticed:",
+            ["result.notMeasuredLabel"] = "Could not measure:",
+            ["result.notDiagnosis"] = "This is not a diagnosis.",
+            ["result.details"] = "Measured values",
+            ["result.again"] = "Check again",
+            ["result.close"] = "Close",
+            ["sign.ShoulderTilt"] = "One shoulder sits higher than the other.",
+            ["sign.HipTilt"] = "One hip sits higher than the other.",
+            ["sign.KneesIn"] = "The knees lean in towards each other.",
+            ["sign.KneesOut"] = "The knees bow outwards.",
+            ["sign.HeadForward"] = "The head sits forward of the shoulders.",
+            ["sign.FeetOut"] = "The feet turn out a lot when walking.",
+            ["sign.FeetIn"] = "The feet turn in when walking.",
+            ["signName.ShoulderTilt"] = "Shoulders",
+            ["signName.HipTilt"] = "Hips",
+            ["signName.Knees"] = "Knees",
+            ["signName.HeadForward"] = "Head position (side view)",
+            ["signName.Feet"] = "Feet when walking",
         };
 
         static AppConfig s_Current;

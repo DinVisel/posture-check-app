@@ -18,7 +18,9 @@
     "mascotHappy": "",
     "mascotWaving": "",
     "steppingStone": "",
-    "floorMarker": "floor_circle.png"
+    "floorMarker": "floor_circle.png",
+    "_badgeNote": "The child's badge at the end of the check; leave empty for the built-in medal.",
+    "badge": ""
   },
   "mascot": {
     "_note": "While copying, the mascot tilts by the child's shoulder/hip tilt times copyGain, up to copyMaxDeg.",
@@ -76,7 +78,34 @@
     "results.poses": "Poses held",
     "results.flag": "(outside range)",
     "results.note": "Placeholder limits, not clinically checked. This is not a diagnosis.",
-    "turn.shelfHint": "Lean it on a shelf at chest height."
+    "turn.shelfHint": "Lean it on a shelf at chest height.",
+    "badge.title": "You did it!",
+    "badge.name": "Super Stander badge",
+    "badge.say": "You earned a badge! Now show it to your grown-up.",
+    "badge.parentHold": "Grown-ups: press and hold",
+    "result.parentTitle": "Results for grown-ups",
+    "result.good": "Looks good. Next check in 3 months.",
+    "result.goodDetail": "Everything we checked was within the expected range.",
+    "result.signs": "We found signs worth showing a doctor. We suggest a check-up with a paediatrician or physiotherapist.",
+    "result.incomplete": "No signs found in what we could measure, but some parts could not be measured. Please try the check again.",
+    "result.signsLabel": "What we noticed:",
+    "result.notMeasuredLabel": "Could not measure:",
+    "result.notDiagnosis": "This is not a diagnosis.",
+    "result.details": "Measured values",
+    "result.again": "Check again",
+    "result.close": "Close",
+    "sign.ShoulderTilt": "One shoulder sits higher than the other.",
+    "sign.HipTilt": "One hip sits higher than the other.",
+    "sign.KneesIn": "The knees lean in towards each other.",
+    "sign.KneesOut": "The knees bow outwards.",
+    "sign.HeadForward": "The head sits forward of the shoulders.",
+    "sign.FeetOut": "The feet turn out a lot when walking.",
+    "sign.FeetIn": "The feet turn in when walking.",
+    "signName.ShoulderTilt": "Shoulders",
+    "signName.HipTilt": "Hips",
+    "signName.Knees": "Knees",
+    "signName.HeadForward": "Head position (side view)",
+    "signName.Feet": "Feet when walking"
   },
   "poses": [
     {

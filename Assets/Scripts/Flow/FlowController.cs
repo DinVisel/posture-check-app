@@ -7,11 +7,12 @@ namespace PostureCheck
     /// Runs the check's states in order: start screen → floor scan (back camera) → turn the phone →
     /// setup (hints until the whole body is in view, star on the floor) → front scan (posture line,
     /// front measurements over a still window, mascot copying the tilt) → side scan (turn sideways, head forward) →
-    /// guided poses → walking check on stepping stones (foot angle) → done.
+    /// guided poses → walking check on stepping stones (foot angle) → the child's badge → the grown-up's
+    /// result (<see cref="ResultLogic"/>) → "Check again" starts over.
     /// </summary>
     public class FlowController : MonoBehaviour
     {
-        public enum State { Start, FloorScan, TurnPhone, Setup, ScanFront, ScanSide, Poses, Walk, Done }
+        public enum State { Start, FloorScan, TurnPhone, Setup, ScanFront, ScanSide, Poses, Walk, Badge, ParentResult, Done }
 
         /// <summary>How one guided pose went.</summary>
         public readonly struct PoseResult
@@ -63,6 +64,8 @@ namespace PostureCheck
         public System.Collections.Generic.IReadOnlyList<PoseResult> PoseResults => m_PoseResults;
 
         public State Current { get; private set; }
+        /// <summary>The grown-up's result; set once the check is finished.</summary>
+        public ResultLogic.CheckResult Result { get; private set; }
         /// <summary>The scanned floor in the front camera's view; not valid if the scan was skipped.</summary>
         public TurnTracker.FloorInFront Floor { get; private set; }
 
@@ -123,62 +126,23 @@ namespace PostureCheck
             yield return RunWalk();
             LogResults();
 
-            // Results go to the parent screens in Phase 3; until then the live line stays on.
-            Current = State.Done;
             mascot.SetMood(Mascot.Mood.Happy);
             mascot.Line("walk.done", now: true);
             AudioPlayer.Success();
-            ShowResults();
-            while (true) yield return null;
-        }
+            yield return new WaitForSeconds(2f);
 
-        static readonly MeasureKind[] ResultOrder =
-        {
-            MeasureKind.ShoulderTilt, MeasureKind.HipTilt, MeasureKind.KneeLeft, MeasureKind.KneeRight,
-            MeasureKind.HeadForward, MeasureKind.FootLeft, MeasureKind.FootRight,
-        };
+            // The child gets the badge (never the result); a grown-up holds the button to see the result.
+            Current = State.Badge;
+            yield return BadgeScreen.Run(transform, mascot);
 
-        /// <summary>
-        /// Plain placeholder results list (until the Phase 3 parent screens): every value or "could not measure",
-        /// values past their placeholder threshold in the out-of-range colour, and how many poses were held.
-        /// </summary>
-        void ShowResults()
-        {
-            var cfg = AppConfig.Current;
-            var canvas = Ui.Canvas("ResultsCanvas", transform, 25); // above the overlays, below the mascot (30)
-            var root = canvas.transform;
-            var back = cfg.BackgroundColor;
-            back.a = 0.9f;
-            Ui.Panel(root, "Background", new Vector2(0.5f, 0.45f), new Vector2(1000, 1180), back, rounded: true);
+            Current = State.ParentResult;
+            Result = ResultLogic.Evaluate(m_Results, AppConfig.Current.thresholds);
+            Debug.Log($"Flow: result {Result.outcome}, signs [{string.Join(", ", Result.findings)}], not measured [{string.Join(", ", Result.notMeasured)}]");
+            yield return ParentResultScreen.Run(transform, Result, m_Results, m_PoseResults);
 
-            var title = Ui.Text(root, "Title", new Vector2(0.5f, 0.71f), new Vector2(940, 110), 70);
-            title.font = Ui.HeavyFont;
-            title.color = cfg.PostureLineColor;
-            title.text = L("results.title");
-
-            string flagHex = "#" + ColorUtility.ToHtmlStringRGB(cfg.PostureLineOutOfRangeColor);
-            var sb = new System.Text.StringBuilder();
-            foreach (var kind in ResultOrder)
-            {
-                var v = m_Results.TryGetValue(kind, out var r) ? r : MeasureValue.CouldNotMeasure;
-                string value = v.Format(kind);
-                if (v.IsFlagged(kind, cfg.thresholds)) value = $"<color={flagHex}>{value}  {L("results.flag")}</color>";
-                else if (!v.measured) value = $"<color=#AAAAAA>{value}</color>";
-                sb.Append(L("results." + kind)).Append(":  ").Append(value).Append('\n');
-            }
-            int held = 0;
-            foreach (var p in m_PoseResults) if (p.held) held++;
-            sb.Append(L("results.poses")).Append(":  ").Append($"{held} / {m_PoseResults.Count}");
-
-            var rows = Ui.Text(root, "Rows", new Vector2(0.5f, 0.45f), new Vector2(920, 780), 48);
-            rows.alignment = TextAnchor.MiddleLeft;
-            rows.lineSpacing = 1.25f;
-            rows.supportRichText = true;
-            rows.text = sb.ToString();
-
-            var note = Ui.Text(root, "Note", new Vector2(0.5f, 0.2f), new Vector2(920, 130), 34);
-            note.color = new Color(0.8f, 0.8f, 0.8f);
-            note.text = L("results.note");
+            Current = State.Done;
+            AudioPlayer.Stop();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.buildIndex); // check again from the start
         }
 
         /// <summary>
