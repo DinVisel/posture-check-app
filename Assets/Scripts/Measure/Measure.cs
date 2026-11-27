@@ -303,14 +303,14 @@ namespace PostureCheck
             {
                 float minVis = AppConfig.Current.thresholds.minVisibility;
                 float margin = edgeMargin * Screen.height;
-                var debug = new System.Text.StringBuilder();
+                var debug = PoseDebugView.Shown ? new System.Text.StringBuilder() : null; // debug text only while shown
                 bool OnScreen(BodyPoint p, string label)
                 {
                     var lm = pose[p];
                     var s = frontCamera.FrameToScreen(lm.position);
                     bool visible = lm.visibility >= minVis;
                     bool inside = s.x > margin && s.x < Screen.width - margin && s.y > margin && s.y < Screen.height - margin;
-                    debug.Append($"{label} {lm.visibility:0.00}{(visible ? "" : " low")}{(inside ? "" : s.y <= margin ? " below" : s.y >= Screen.height - margin ? " above" : " side")}  ");
+                    debug?.Append($"{label} {lm.visibility:0.00}{(visible ? "" : " low")}{(inside ? "" : s.y <= margin ? " below" : s.y >= Screen.height - margin ? " above" : " side")}  ");
                     return visible && inside;
                 }
                 bool nose = OnScreen(BodyPoint.Nose, "nose");
@@ -318,7 +318,7 @@ namespace PostureCheck
                 bool rightAnkle = OnScreen(BodyPoint.RightAnkle, "R ankle");
                 // Side on, the far ankle is often hidden behind the near leg.
                 inView = nose && (SideView ? leftAnkle || rightAnkle : leftAnkle && rightAnkle);
-                BodyDebug = debug.ToString();
+                BodyDebug = debug?.ToString() ?? "";
 
                 var hips = (frontCamera.FrameToScreen(pose[BodyPoint.LeftHip].position) +
                             frontCamera.FrameToScreen(pose[BodyPoint.RightHip].position)) * 0.5f;

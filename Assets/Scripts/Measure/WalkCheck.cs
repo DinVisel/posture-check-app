@@ -171,7 +171,8 @@ namespace PostureCheck
                 m_Right.ResetTracking();
             }
 
-            DebugText = $"Walk {Current} {PassesDone}/{Cfg.passes}, progress {m_Progress:0.00}, feet {(FeetVisible ? "ok" : "lost")}" +
+            if (PoseDebugView.Shown)
+                DebugText = $"Walk {Current} {PassesDone}/{Cfg.passes}, progress {m_Progress:0.00}, feet {(FeetVisible ? "ok" : "lost")}" +
                         $"{(Facing ? "" : " not facing")}, steps L {m_Left.angles.Count} R {m_Right.angles.Count}" +
                         $"\nFoot angle L {MeasureValue.Format(MeasureKind.FootLeft, Average(m_Left.angles))}" +
                         $"  R {MeasureValue.Format(MeasureKind.FootRight, Average(m_Right.angles))}" +

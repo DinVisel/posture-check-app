@@ -177,14 +177,14 @@ namespace PostureCheck
 
             float minVis = AppConfig.Current.thresholds.minVisibility;
             bool all = true, any = false;
-            var sb = new System.Text.StringBuilder($"Pose {Current.id}:");
+            var sb = PoseDebugView.Shown ? new System.Text.StringBuilder($"Pose {Current.id}:") : null; // debug text only while shown
             for (int i = 0; i < SegmentCount; i++)
             {
                 m_SegmentOk[i] = false;
                 m_Angle[i] = float.NaN;
                 if (!Vis(From[i], minVis) || !Vis(To[i], minVis))
                 {
-                    if (m_Checked[i]) { all = false; sb.Append($" {(Segment)i} hidden"); }
+                    if (m_Checked[i]) { all = false; sb?.Append($" {(Segment)i} hidden"); }
                     continue;
                 }
                 var v = S(To[i]) - S(From[i]);
@@ -194,10 +194,10 @@ namespace PostureCheck
                 any = true;
                 m_SegmentOk[i] = Mathf.Abs(Mathf.DeltaAngle(m_Angle[i], m_Target[i])) <= Current.toleranceDeg;
                 all &= m_SegmentOk[i];
-                sb.Append($" {(Segment)i} {m_Angle[i]:0}/{m_Target[i]:0}{(m_SegmentOk[i] ? " ok" : "")}");
+                sb?.Append($" {(Segment)i} {m_Angle[i]:0}/{m_Target[i]:0}{(m_SegmentOk[i] ? " ok" : "")}");
             }
             Matched = any && all;
-            DebugText = sb.ToString();
+            DebugText = sb?.ToString() ?? "";
         }
 
         /// <summary>Outward direction for a segment: towards the person's left for left limbs, right for right limbs.</summary>

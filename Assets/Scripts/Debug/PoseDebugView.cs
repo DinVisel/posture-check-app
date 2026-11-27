@@ -10,6 +10,9 @@ namespace PostureCheck
     /// </summary>
     public class PoseDebugView : MonoBehaviour
     {
+        /// <summary>True while the overlay is on screen; other scripts build their debug text only then.</summary>
+        public static bool Shown { get; private set; }
+
         const int TapsToToggle = 3;
         const float TapWindowSeconds = 1.2f;
         /// <summary>The hidden tap area: this fraction of the screen's width and height at the top-right corner.</summary>
@@ -32,7 +35,8 @@ namespace PostureCheck
 
         int m_LastCamFrames, m_LastPoseVersion;
         float m_StatsTimer;
-        float m_CamFps, m_PoseFps;
+        float m_CamFps, m_PoseFps, m_RenderFps;
+        int m_LastRenderFrame;
 
         GameObject m_CanvasGo;
         int m_Taps;
@@ -75,6 +79,7 @@ namespace PostureCheck
             rt.sizeDelta = new Vector2(-48, Screen.height * 0.45f);
 
             canvasGo.SetActive(false); // hidden for demos; see CheckHiddenTap
+            Shown = false;
         }
 
         /// <summary>Three quick taps in the top-right corner show or hide the overlay.</summary>
@@ -98,6 +103,7 @@ namespace PostureCheck
             if (++m_Taps < TapsToToggle) return;
             m_Taps = 0;
             m_CanvasGo.SetActive(!m_CanvasGo.activeSelf);
+            Shown = m_CanvasGo.activeSelf;
         }
 
         void Update()
@@ -126,14 +132,16 @@ namespace PostureCheck
             if (m_StatsTimer < 0.5f) return;
             m_CamFps = (frontCamera.FrameCount - m_LastCamFrames) / m_StatsTimer;
             m_PoseFps = (poseTracker.Version - m_LastPoseVersion) / m_StatsTimer;
+            m_RenderFps = (Time.frameCount - m_LastRenderFrame) / m_StatsTimer;
+            m_LastRenderFrame = Time.frameCount;
             m_LastCamFrames = frontCamera.FrameCount;
             m_LastPoseVersion = poseTracker.Version;
             m_StatsTimer = 0;
 
             var frame = frontCamera.Frame;
             m_Stats.text =
-                $"Camera: {frontCamera.State}" + (frame != null ? $" {frame.width}x{frame.height}" : "") + $"  {m_CamFps:0} fps\n" +
-                $"Pose: {m_PoseFps:0} fps  latency {poseTracker.LatencyMs:0} ms\n" +
+                $"Camera: {frontCamera.State}" + (frame != null ? $" {frame.width}x{frame.height}" : "") + $"  {m_CamFps:0} fps  screen {m_RenderFps:0} fps\n" +
+                $"Pose: {m_PoseFps:0} fps  latency {poseTracker.LatencyMs:0} ms  {(poseTracker.Tracking ? "tracking" : "detecting")}\n" +
                 $"Detection score: {poseTracker.DetectionScore:0.00}  {(poseTracker.HasPose ? "tracking" : "no person")}\n" +
                 $"GPU: {SystemInfo.graphicsDeviceType}" +
                 (measure == null ? "" :

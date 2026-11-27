@@ -77,6 +77,9 @@ namespace PostureCheck
         {
             // Portrait only, so the back and front camera views and the sensors share the same axes.
             Screen.orientation = ScreenOrientation.Portrait;
+            // Phones default to 30 fps; aim for 60 so the mascot and overlay move smoothly (pose tracking
+            // still follows the camera's 30 fps).
+            Application.targetFrameRate = 60;
 
             Current = State.Start;
             mascot.SetVisible(true);
