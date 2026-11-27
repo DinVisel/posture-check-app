@@ -13,8 +13,8 @@ The app is built in three phases. Each phase leaves a working app, and each buil
 | Phase | Status |
 | --- | --- |
 | 1 Prototype | In progress: all steps (1.1–1.8) written; Android build works; waiting for design assets; iPhone build and the phone checklist pending |
-| 2 Core check | In progress: 2.1–2.4 written (measurement engine, front measurements, side view, guided poses with placeholder poses), untested on a phone |
-| 3 Full app | In progress: 3.1 result logic (with EditMode tests) and 3.2 badge + parent result screen and 3.4 position pictures and 3.5 reminder written; 3.6 voice started early (text-to-speech until recordings arrive); untested on a phone |
+| 2 Core check | In progress: 2.1–2.6 written (measurement engine, front measurements, side view, guided poses with placeholder poses, mascot copying, walking check); untested on a phone |
+| 3 Full app | In progress: 3.1 result logic (with EditMode tests) and 3.2 badge + parent result screen and 3.4 position pictures and 3.5 reminder written; 3.6 voice started early (text-to-speech until recordings arrive); Android APK builds (26 Nov 2026); untested on a phone; run [the phone test checklist](../phone-test-checklist.md) |
 
 ## Ground rules (all phases)
 

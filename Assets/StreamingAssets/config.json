@@ -26,7 +26,29 @@
     "_note": "While copying, the mascot tilts by the child's shoulder/hip tilt times copyGain, up to copyMaxDeg.",
     "copyGain": 2.0,
     "copyMaxDeg": 20.0,
-    "copyFollowSeconds": 0.15
+    "copyFollowSeconds": 0.15,
+    "_clipNote": "Frame animations in StreamingAssets/Content. 'frames' = number of frame0000.png, frame0001.png, ... in 'folder'; or list 'files'. A mood's clip replaces its image; a line's clip plays while that line is up (with 'pose', only during that guided pose).",
+    "clips": [
+      { "id": "stand", "folder": "Mascot/Stand", "frames": 9, "fps": 10 },
+      { "id": "greeting", "folder": "Mascot/Greeting", "frames": 12, "fps": 10 },
+      { "id": "greatPose", "folder": "Mascot/GreatPose", "frames": 12, "fps": 10 },
+      { "id": "stepIn", "folder": "Mascot/StepIn", "frames": 20, "fps": 10 },
+      { "id": "stepBack", "folder": "Mascot/StepBack", "frames": 20, "fps": 10 },
+      { "id": "airplane", "folder": "Mascot/Airplane", "frames": 6, "fps": 10 },
+      { "id": "airplaneHold", "folder": "Mascot/Airplane", "files": ["holding_still.png"] }
+    ],
+    "idleClip": "stand",
+    "copyingClip": "stand",
+    "happyClip": "greatPose",
+    "wavingClip": "greeting",
+    "lineClips": [
+      { "line": "start.greeting", "clip": "greeting" },
+      { "line": "setup.stepIn", "clip": "stepIn" },
+      { "line": "setup.stepBack", "clip": "stepBack" },
+      { "line": "poses.great", "clip": "greatPose" },
+      { "line": "poses.airplane", "clip": "airplane" },
+      { "line": "poses.hold", "pose": "airplane", "clip": "airplaneHold" }
+    ]
   },
   "lines": {
     "start.greeting": "Hi! I'm {mascot}. Let's check how you stand!",

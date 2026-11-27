@@ -270,6 +270,7 @@ namespace PostureCheck
             {
                 if (p == null) continue;
                 poseGuide.Begin(p);
+                mascot.PoseId = p.id; // pose-specific mascot clips (e.g. holding the airplane)
                 mascot.Say(L(p.line));
                 AudioPlayer.SayNow(p.line, repeat: true); // name the pose straight away; repeat it until it is done
                 float active = 0f;
@@ -308,6 +309,7 @@ namespace PostureCheck
                 if (held) AudioPlayer.Success();
                 yield return new WaitForSeconds(1.5f);
                 mascot.SetMood(Mascot.Mood.Idle);
+                mascot.PoseId = null;
             }
         }
 

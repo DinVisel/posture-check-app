@@ -92,6 +92,38 @@ namespace PostureCheck
             public float copyMaxDeg = 20f;
             /// <summary>How quickly the mascot follows (seconds; the live values are already smoothed).</summary>
             public float copyFollowSeconds = 0.15f;
+
+            /// <summary>Frame animations; a mood or line without one uses the mood images in "assets".</summary>
+            public MascotClip[] clips = Array.Empty<MascotClip>();
+            /// <summary>Clip id per mood; empty = the mood image.</summary>
+            public string idleClip = "", copyingClip = "", happyClip = "", wavingClip = "";
+            /// <summary>Clips shown while a line is up; they win over the mood's clip.</summary>
+            public MascotLineClip[] lineClips = Array.Empty<MascotLineClip>();
+        }
+
+        /// <summary>A mascot frame animation from images in StreamingAssets/Content.</summary>
+        [Serializable]
+        public class MascotClip
+        {
+            public string id = "";
+            /// <summary>Folder under Content holding the frames.</summary>
+            public string folder = "";
+            /// <summary>Frames are frame0000.png, frame0001.png, ... up to this count (ignored when "files" is set).</summary>
+            public int frames;
+            /// <summary>Explicit file names in the folder, in order (e.g. one still image).</summary>
+            public string[] files = Array.Empty<string>();
+            public float fps = 10f;
+            /// <summary>False = stop on the last frame.</summary>
+            public bool loop = true;
+        }
+
+        /// <summary>Shows a clip while a line is up; with "pose" set, only during that guided pose.</summary>
+        [Serializable]
+        public class MascotLineClip
+        {
+            public string line = "";
+            public string pose = "";
+            public string clip = "";
         }
 
         [Serializable]
@@ -345,14 +377,14 @@ namespace PostureCheck
         public Color BackgroundColor => ParseColor(colors.background, new Color(0.06f, 0.09f, 0.16f));
 
         /// <summary>Loads an image from StreamingAssets/Content; null if missing.</summary>
-        public static Texture2D LoadContentImage(string fileName)
+        public static Texture2D LoadContentImage(string fileName, bool nonReadable = false)
         {
             if (string.IsNullOrEmpty(fileName)) return null;
             string path = Path.Combine(Application.streamingAssetsPath, "Content", fileName);
             try
             {
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = fileName };
-                if (tex.LoadImage(ReadBytes(path))) return tex;
+                if (tex.LoadImage(ReadBytes(path), nonReadable)) return tex;
                 UnityEngine.Object.Destroy(tex);
                 Debug.LogWarning($"Not an image: {path}");
             }

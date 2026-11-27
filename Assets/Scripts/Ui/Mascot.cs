@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,8 +9,10 @@ namespace PostureCheck
     /// The mascot: an image in the top-left corner with a speech bubble. It has a mood (idle, copying, happy,
     /// waving), each with its own image from config "assets" (falls back to the idle image), and while copying
     /// it mirrors the child's live shoulder and hip tilt.
-    /// Placeholder until the design team's rigged mascot arrives: the image is cut at the waist, the top half
-    /// tilts with the shoulders and the bottom half with the hips; waving rocks and happy bounces.
+    /// Frame animations from config "mascot.clips" play per mood, and per line ("mascot.lineClips", e.g. stepping
+    /// back while it asks the child to step back); a mood without a clip shows its image.
+    /// To copy the child, the picture is cut at the waist: the top half tilts with the shoulders and the bottom
+    /// half with the hips. Without a clip, waving rocks and happy bounces.
     /// </summary>
     public class Mascot : MonoBehaviour
     {
@@ -31,12 +35,19 @@ namespace PostureCheck
         readonly Texture2D[] m_MoodImages = new Texture2D[4];
         float m_TopDeg, m_BottomDeg, m_MoodTime;
 
+        readonly Dictionary<string, AppConfig.MascotClip> m_Clips = new();
+        readonly Dictionary<string, Texture2D[]> m_Frames = new();
+        string m_LineKey, m_Playing;
+        float m_ClipTime;
+
         public Mood Current { get; private set; } = Mood.Idle;
 
         /// <summary>Set by the flow while the mascot should copy the child; null = stand straight.</summary>
         public Measure CopyFrom { get; set; }
         /// <summary>True when the camera image is shown mirrored, so the mascot copies like a mirror too.</summary>
         public bool CopyMirrored { get; set; } = true;
+        /// <summary>The guided pose under way (its id), for line clips that belong to one pose; null otherwise.</summary>
+        public string PoseId { get; set; }
 
         void Awake()
         {
@@ -49,6 +60,8 @@ namespace PostureCheck
             m_MoodImages[(int)Mood.Copying] = AppConfig.LoadContentImage(assets.mascotCopying) ?? m_Idle;
             m_MoodImages[(int)Mood.Happy] = AppConfig.LoadContentImage(assets.mascotHappy) ?? m_Idle;
             m_MoodImages[(int)Mood.Waving] = AppConfig.LoadContentImage(assets.mascotWaving) ?? m_Idle;
+            foreach (var c in AppConfig.Current.mascot.clips ?? System.Array.Empty<AppConfig.MascotClip>())
+                if (c != null && !string.IsNullOrEmpty(c.id)) m_Clips[c.id] = c;
 
             var bodyGo = new GameObject("MascotBody", typeof(RectTransform));
             bodyGo.transform.SetParent(root, false);
@@ -101,18 +114,110 @@ namespace PostureCheck
             if (mood != Current) m_MoodTime = 0f;
             Current = mood;
             var tex = m_MoodImages[(int)mood];
-            m_Top.texture = m_Bottom.texture = tex;
+            ShowTexture(tex);
+        }
+
+        void ShowTexture(Texture2D tex)
+        {
+            if (m_Top.texture != tex) m_Top.texture = m_Bottom.texture = tex;
             m_Top.enabled = m_Bottom.enabled = tex != null;
+        }
+
+        /// <summary>Loads every clip in the background, one clip per frame, so none stalls when it first plays.</summary>
+        IEnumerator Start()
+        {
+            foreach (var id in new List<string>(m_Clips.Keys))
+            {
+                Frames(id);
+                yield return null;
+            }
+        }
+
+        /// <summary>The clip's frames, loaded on first use; null if the clip is unknown or has no images.</summary>
+        Texture2D[] Frames(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            if (m_Frames.TryGetValue(id, out var frames)) return frames;
+            if (!m_Clips.TryGetValue(id, out var clip)) { m_Frames[id] = null; return null; }
+
+            var names = new List<string>();
+            if (clip.files != null && clip.files.Length > 0) names.AddRange(clip.files);
+            else for (int i = 0; i < clip.frames; i++) names.Add($"frame{i:0000}.png");
+            var list = new List<Texture2D>(names.Count);
+            foreach (var n in names)
+            {
+                string file = string.IsNullOrEmpty(clip.folder) ? n : clip.folder.TrimEnd('/') + "/" + n;
+                var tex = AppConfig.LoadContentImage(file, nonReadable: true); // GPU copy only
+                if (tex != null) list.Add(tex);
+            }
+            frames = list.Count > 0 ? list.ToArray() : null;
+            if (frames == null) Debug.LogWarning($"Mascot clip '{id}' has no images");
+            m_Frames[id] = frames;
+            return frames;
+        }
+
+        void OnDestroy()
+        {
+            // "Check again" reloads the scene; free the frames instead of loading a second set.
+            foreach (var frames in m_Frames.Values)
+                if (frames != null) foreach (var t in frames) Destroy(t);
+            m_Frames.Clear();
+        }
+
+        string MoodClip(Mood mood)
+        {
+            var cfg = AppConfig.Current.mascot;
+            return mood switch
+            {
+                Mood.Copying => cfg.copyingClip,
+                Mood.Happy => cfg.happyClip,
+                Mood.Waving => cfg.wavingClip,
+                _ => cfg.idleClip,
+            };
+        }
+
+        /// <summary>The clip for the line on show (one for the current pose first); null if none.</summary>
+        string LineClip()
+        {
+            if (string.IsNullOrEmpty(m_LineKey)) return null;
+            string any = null;
+            foreach (var lc in AppConfig.Current.mascot.lineClips ?? System.Array.Empty<AppConfig.MascotLineClip>())
+            {
+                if (lc == null || lc.line != m_LineKey) continue;
+                if (string.IsNullOrEmpty(lc.pose)) any ??= lc.clip;
+                else if (lc.pose == PoseId) return lc.clip;
+            }
+            return any;
+        }
+
+        /// <summary>Picks the clip (line first, then mood) and shows its current frame; false = no clip, show the mood image.</summary>
+        bool PlayClip(out bool lineClip)
+        {
+            string id = LineClip();
+            lineClip = Frames(id) != null;
+            if (!lineClip) id = MoodClip(Current);
+            var frames = Frames(id);
+            if (frames == null) { m_Playing = null; return false; }
+
+            if (id != m_Playing) { m_Playing = id; m_ClipTime = 0f; }
+            else m_ClipTime += Time.deltaTime;
+            var clip = m_Clips[id];
+            int i = Mathf.FloorToInt(m_ClipTime * Mathf.Max(0.01f, clip.fps));
+            i = clip.loop ? i % frames.Length : Mathf.Min(i, frames.Length - 1);
+            ShowTexture(frames[i]);
+            return true;
         }
 
         void Update()
         {
             m_MoodTime += Time.deltaTime;
             var cfg = AppConfig.Current.mascot;
+            bool clip = PlayClip(out bool lineClip);
+            if (!clip) ShowTexture(m_MoodImages[(int)Current]);
 
             // Copy the child's tilt, exaggerated a little so small tilts show; ease back to straight otherwise.
             float topTarget = 0f, bottomTarget = 0f;
-            if (Current == Mood.Copying && CopyFrom != null)
+            if (Current == Mood.Copying && CopyFrom != null && !lineClip)
             {
                 // Tilt is positive when the child's left side is higher. Mirrored, their left is on the
                 // screen's left, and raising the left side of a UI element means turning it clockwise (-z).
@@ -131,9 +236,9 @@ namespace PostureCheck
             m_Top.rectTransform.localRotation = Quaternion.Euler(0f, 0f, m_TopDeg);
             m_Bottom.rectTransform.localRotation = Quaternion.Euler(0f, 0f, m_BottomDeg);
 
-            // Placeholder mood animations on the whole body.
-            float rock = Current == Mood.Waving ? Mathf.Sin(m_MoodTime * 6f) * 6f : 0f;
-            float hop = Current == Mood.Happy ? Mathf.Abs(Mathf.Sin(m_MoodTime * 7f)) * 18f : 0f;
+            // Moods without a clip move the whole body instead.
+            float rock = !clip && Current == Mood.Waving ? Mathf.Sin(m_MoodTime * 6f) * 6f : 0f;
+            float hop = !clip && Current == Mood.Happy ? Mathf.Abs(Mathf.Sin(m_MoodTime * 7f)) * 18f : 0f;
             m_Body.localRotation = Quaternion.Euler(0f, 0f, rock);
             m_Body.anchoredPosition = BodyPosition(hop);
 
@@ -158,6 +263,7 @@ namespace PostureCheck
         public void Line(string key, bool now = false)
         {
             Say(string.IsNullOrEmpty(key) ? null : AppConfig.Current.Line(key));
+            m_LineKey = key;
             if (now) AudioPlayer.SayNow(key);
             else AudioPlayer.Show(key);
         }
@@ -165,6 +271,7 @@ namespace PostureCheck
         /// <summary>Shows a line in the speech bubble without speaking it; null or empty hides the bubble.</summary>
         public void Say(string line)
         {
+            m_LineKey = null; // a line set by text has no clip; Line() sets its key after this
             if (line == m_Line) return;
             m_Line = line;
             bool show = !string.IsNullOrEmpty(line);

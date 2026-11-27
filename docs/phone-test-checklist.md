@@ -13,7 +13,7 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 ## 1. Start screen
 
 - [ ] App opens in portrait; app name and "Start check" button show
-- [ ] The mascot waves and **speaks** the greeting (text-to-speech voice, slightly slow and high)
+- [ ] The mascot plays its **waving animation** and **speaks** the greeting (text-to-speech voice, slightly slow and high)
 - [ ] Tapping "Start check" stops the greeting
 
 ## 2. Floor scan (back camera)
@@ -41,6 +41,7 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 - [ ] The circle shows on the floor where the spot was scanned
 - [ ] "Freeze like a statue!" is spoken; about halfway through standing still, "Almost there, keep still!" is spoken
 - [ ] Moving during the hold: "Oops, tiny wiggle!" is spoken and the hold restarts
+- [ ] The mascot plays the step-in / step-back animations with those hints, and stands (animated) otherwise
 - [ ] The mascot copies a lifted shoulder; its bubble edge turns orange past the threshold
 - [ ] The bubble pulses gently while the mascot speaks
 - [ ] "Awesome job!" with a chime when done
@@ -54,6 +55,7 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 
 - [ ] Each pose is named out loud as it starts (airplane, reach up, star)
 - [ ] An unmet pose name repeats after ~9 s of silence
+- [ ] Airplane: the mascot does the airplane animation, and turns into a grey statue while you hold it
 - [ ] "Almost! Keep holding!" halfway through a held pose; "Great pose!" with a chime when held
 - [ ] A pose not done within its time limit is skipped with "Let's try the next one."
 
@@ -66,7 +68,7 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 
 ## 8. Badge (child screen)
 
-- [ ] The medal pops in over turning rays; confetti falls; the mascot hops and speaks the badge line with a chime
+- [ ] The medal pops in over turning rays; confetti falls; the mascot plays its happy (sparkle) animation and speaks the badge line with a chime
 - [ ] **No result, value or sign is shown or spoken** on this screen
 - [ ] A quick tap on "Grown-ups: press and hold" does nothing; holding about a second fills the bar and moves on
 
