@@ -183,6 +183,8 @@ namespace PostureCheck
             public float maxSeconds = 120f;
             /// <summary>The path's end stays this far (fraction of frame height) above the bottom of the camera image, so the feet stay in view.</summary>
             public float bottomMargin = 0.1f;
+            /// <summary>Visibility needed for the heel and toe points used for the foot angle (capped at minVisibility).</summary>
+            public float footMinVisibility = 0.4f;
             /// <summary>A heel slower than this (path lengths per second) is planted; faster than swingSpeed it is moving.</summary>
             public float stanceSpeed = 0.35f;
             public float swingSpeed = 0.8f;

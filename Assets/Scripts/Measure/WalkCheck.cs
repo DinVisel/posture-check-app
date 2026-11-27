@@ -32,8 +32,10 @@ namespace PostureCheck
         public Phase Current { get; private set; } = Phase.Off;
         /// <summary>True once the path is laid out (needs the feet in view once).</summary>
         public bool HasPath { get; private set; }
-        /// <summary>Heels and toes of both feet visible this frame.</summary>
+        /// <summary>Both ankles visible on the floor this frame.</summary>
         public bool FeetVisible { get; private set; }
+        /// <summary>A person is tracked this frame (even if the feet are not in view).</summary>
+        public bool PersonSeen => pose.HasPose && frontCamera.Frame != null;
         /// <summary>The child faces the camera (nose visible, not sideways); walks only count when true.</summary>
         public bool Facing { get; private set; }
         /// <summary>Measured walks towards the phone so far.</summary>
@@ -147,18 +149,24 @@ namespace PostureCheck
             float f = FloorMath.FocalPx(frame);
             if (!HasPath) Up = m_Floor.valid ? m_Floor.up.normalized : FloorMath.GravityUp();
 
-            bool leftOk = OnFloor(m_Left.heel, frame, f, minVis, out var lHeel) & OnFloor(m_Left.toe, frame, f, minVis, out var lToe);
-            bool rightOk = OnFloor(m_Right.heel, frame, f, minVis, out var rHeel) & OnFloor(m_Right.toe, frame, f, minVis, out var rToe);
-            FeetVisible = leftOk && rightOk;
-            Facing = pose[BodyPoint.Nose].visibility >= minVis && !measure.IsSideways;
+            // Where the child is comes from the ankles (as reliable as in the other steps); the heel and toe
+            // points are often less sure and are only needed for the foot angle of each step.
+            FeetVisible = OnFloor(BodyPoint.LeftAnkle, frame, f, minVis, out var lAnkle) &
+                          OnFloor(BodyPoint.RightAnkle, frame, f, minVis, out var rAnkle);
+            float footVis = Mathf.Min(minVis, Mathf.Max(0f, Cfg.footMinVisibility));
+            bool leftOk = OnFloor(m_Left.heel, frame, f, footVis, out var lHeel) & OnFloor(m_Left.toe, frame, f, footVis, out var lToe);
+            bool rightOk = OnFloor(m_Right.heel, frame, f, footVis, out var rHeel) & OnFloor(m_Right.toe, frame, f, footVis, out var rToe);
+            Facing = !measure.IsSideways &&
+                     (pose[BodyPoint.Nose].visibility >= minVis ||
+                      pose[BodyPoint.LeftShoulder].visibility >= minVis && pose[BodyPoint.RightShoulder].visibility >= minVis);
 
             if (!HasPath)
             {
-                if (!FeetVisible || !LayOutPath(lHeel, rHeel, frame, f)) return;
+                if (!FeetVisible || !LayOutPath(lAnkle, rAnkle, frame, f)) return;
             }
 
-            if (FeetVisible) m_Progress = Vector3.Dot((lHeel + rHeel) * 0.5f - PathStart, PathDir) / PathLength;
-            UpdatePhase(lHeel, rHeel);
+            if (FeetVisible) m_Progress = Vector3.Dot((lAnkle + rAnkle) * 0.5f - PathStart, PathDir) / PathLength;
+            UpdatePhase(lAnkle, rAnkle);
 
             if (Current == Phase.Toward && Facing)
             {

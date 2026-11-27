@@ -269,9 +269,10 @@
     "passes": 3,
     "minStepsPerFoot": 2,
     "timeoutSeconds": 60.0,
-    "_maxNote": "maxSeconds: the walk ends after this long in total, even if the feet were not in view. bottomMargin: the path is shortened so its end stays this far (fraction of the image height) above the bottom of the camera image.",
+    "_maxNote": "footMinVisibility: how sure the heel and toe points must be to count a step angle (where the child is comes from the ankles). maxSeconds: the walk ends after this long in total, even if the feet were not in view. bottomMargin: the path is shortened so its end stays this far (fraction of the image height) above the bottom of the camera image.",
     "maxSeconds": 120.0,
     "bottomMargin": 0.1,
+    "footMinVisibility": 0.4,
     "stanceSpeed": 0.35,
     "swingSpeed": 0.8,
     "stanceSampleSeconds": 0.5

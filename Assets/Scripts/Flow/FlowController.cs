@@ -155,7 +155,8 @@ namespace PostureCheck
         /// <summary>
         /// The walking check: stones from the star towards the phone; the child walks to the phone, back to the
         /// star, and again. Only the feet need to be in view (the head leaves the top near the phone).
-        /// The time limit runs only while the feet are in view, with a total cap (walk.maxSeconds) so it never hangs; then the foot angles are what was measured.
+        /// The time limit runs while the child is in the camera (feet in view or not), with a total cap (walk.maxSeconds)
+        /// so it never hangs; then the foot angles are what was measured.
         /// </summary>
         IEnumerator RunWalk()
         {
@@ -164,13 +165,14 @@ namespace PostureCheck
             float active = 0f, total = 0f, cheerUntil = 0f;
             int passes = walkCheck.PassesDone;
             var walkCfg = AppConfig.Current.walk;
-            // "active" counts only with the feet in view; "total" always, so the walk can never hang.
+            // "active" counts while the child is seen; "total" always, so the walk can never hang.
             while (walkCheck.Current != WalkCheck.Phase.Done && active < walkCfg.timeoutSeconds && total < walkCfg.maxSeconds)
             {
                 total += Time.deltaTime;
                 bool feet = walkCheck.FeetVisible;
+                bool seen = walkCheck.PersonSeen;
                 Current = feet ? State.Walk : State.Setup;
-                if (feet) active += Time.deltaTime;
+                if (seen) active += Time.deltaTime; // the child is there, even if the feet are not in view
                 if (walkCheck.PassesDone > passes)
                 {
                     // A measured walk finished: cheer before asking for the walk back.
@@ -183,7 +185,7 @@ namespace PostureCheck
                     }
                 }
                 if (Time.time >= cheerUntil)
-                    mascot.Line(!feet ? "setup.stepIn" : walkCheck.Current switch
+                    mascot.Line(!feet ? (seen ? HintKey(measure.Hint) ?? "setup.stepBack" : "setup.stepIn") : walkCheck.Current switch
                     {
                         WalkCheck.Phase.Toward => walkCheck.Facing ? "walk.towardMe" : "poses.faceMe",
                         WalkCheck.Phase.Back => "walk.back",
@@ -279,10 +281,12 @@ namespace PostureCheck
                 mascot.PoseId = p.id; // pose-specific mascot clips (e.g. holding the airplane)
                 mascot.Say(L(p.line));
                 AudioPlayer.SayNow(p.line, repeat: true); // name the pose straight away; repeat it until it is done
-                float active = 0f;
+                float active = 0f, total = 0f;
                 bool almostSaid = false;
-                while (!poseGuide.Held && active < p.timeoutSeconds)
+                // "total" also counts out of view, so a pose is skipped after a while even if the child is never seen.
+                while (!poseGuide.Held && active < p.timeoutSeconds && total < 3f * p.timeoutSeconds)
                 {
+                    total += Time.deltaTime;
                     bool inView = measure.BodyInView;
                     bool facing = inView && !measure.IsSideways;
                     Current = inView ? State.Poses : State.Setup;
