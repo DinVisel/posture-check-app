@@ -155,16 +155,19 @@ namespace PostureCheck
         /// <summary>
         /// The walking check: stones from the star towards the phone; the child walks to the phone, back to the
         /// star, and again. Only the feet need to be in view (the head leaves the top near the phone).
-        /// The time limit runs only while the feet are in view; then the foot angles are what was measured.
+        /// The time limit runs only while the feet are in view, with a total cap (walk.maxSeconds) so it never hangs; then the foot angles are what was measured.
         /// </summary>
         IEnumerator RunWalk()
         {
             mascot.SetMood(Mascot.Mood.Idle);
             walkCheck.Begin(Floor);
-            float active = 0f, cheerUntil = 0f;
+            float active = 0f, total = 0f, cheerUntil = 0f;
             int passes = walkCheck.PassesDone;
-            while (walkCheck.Current != WalkCheck.Phase.Done && active < AppConfig.Current.walk.timeoutSeconds)
+            var walkCfg = AppConfig.Current.walk;
+            // "active" counts only with the feet in view; "total" always, so the walk can never hang.
+            while (walkCheck.Current != WalkCheck.Phase.Done && active < walkCfg.timeoutSeconds && total < walkCfg.maxSeconds)
             {
+                total += Time.deltaTime;
                 bool feet = walkCheck.FeetVisible;
                 Current = feet ? State.Walk : State.Setup;
                 if (feet) active += Time.deltaTime;

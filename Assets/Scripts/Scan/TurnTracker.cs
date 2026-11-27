@@ -125,12 +125,15 @@ namespace PostureCheck
         {
             var canvas = Ui.Canvas("TurnCanvas", transform, 20);
             var root = canvas.transform;
-            Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), AppConfig.Current.BackgroundColor);
+            // scr-turn: navy with a teal-tinted middle.
+            Ui.GradientBackground(root, "Background", Ui.Theme.Navy900, Ui.Theme.Hex(0x112A36), Ui.Theme.Navy900);
             var text = Ui.Text(root, "Instruction", new Vector2(0.5f, 0.78f), new Vector2(900, 360), 60);
             text.font = Ui.HeavyFont;
             text.text = AppConfig.Current.Line("turn.instruction");
 
-            // A phone turning 180°, then where to put it.
+            // A phone turning 180°, then where to put it; on a faint card (turn-visual-stage).
+            Ui.Card(root, "Stage", new Vector2(0.5f, 0.46f), new Vector2(720, 640), new Color(1f, 1f, 1f, 0.02f), // faint: UI blends in linear colour
+                    Ui.Theme.A(Ui.Theme.Teal400, 0.28f), 1.5f * Ui.DesignScale, 24f * Ui.DesignScale);
             PhoneFlipAnimation.Create(root, new Vector2(0.5f, 0.46f));
             var shelf = Ui.Text(root, "ShelfHint", new Vector2(0.5f, 0.25f), new Vector2(900, 120), 46);
             shelf.color = AppConfig.Current.PostureLineColor;

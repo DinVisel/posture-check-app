@@ -22,12 +22,15 @@ namespace PostureCheck
         /// <summary>Gap from the top of the screen (reference pixels), clear of the status bar and notch.</summary>
         const float TopMargin = 90f;
         /// <summary>Width of the speech bubble's coloured edge (reference pixels).</summary>
-        const float BubbleEdge = 8f;
+        const float BubbleEdge = 3f * Ui.DesignScale;
+        /// <summary>Corner radius of the speech bubble (reference pixels).</summary>
+        const float BubbleRadius = 22f * Ui.DesignScale;
 
         Canvas m_Canvas;
         RectTransform m_Body;
         RawImage m_Top, m_Bottom;
         Image m_Bubble;
+        RectTransform m_BubbleRoot;
         Text m_Text;
         string m_Line;
 
@@ -76,18 +79,27 @@ namespace PostureCheck
             m_Bottom = Half("Bottom", new Rect(0f, 0f, 1f, 0.5f), pivotY: 1f);
 
             // Rounded bubble: the outer panel is the coloured edge, the white panel sits inside it.
-            m_Bubble = Ui.Panel(root, "Bubble", new Vector2(0f, 1f), new Vector2(720, 240), AppConfig.Current.BubbleBorderColor, rounded: true);
-            var b = m_Bubble.rectTransform;
+            // Look of the prototype's speech bubble (speech-bubble-spatial): white, 3 px teal edge, soft shadow.
+            // The root holds the shadow behind the edge, so all of it moves, pulses and hides together.
+            m_BubbleRoot = new GameObject("Bubble", typeof(RectTransform)).GetComponent<RectTransform>();
+            m_BubbleRoot.SetParent(root, false);
+            Ui.Place(m_BubbleRoot, new Vector2(0f, 1f), new Vector2(720, 240));
+            var b = m_BubbleRoot;
             b.pivot = new Vector2(0f, 0.5f);
             b.anchoredPosition = new Vector2(300, -TopMargin - Size / 2); // level with the mascot's middle
+            Ui.Shadow(b, Ui.Theme.A(Ui.Theme.Navy900, 0.24f), 30f, new Vector2(0f, -24f));
+            m_Bubble = Ui.Panel(b, "Edge", new Vector2(0.5f, 0.5f), new Vector2(720, 240), AppConfig.Current.BubbleBorderColor);
+            Ui.Round(m_Bubble, BubbleRadius);
             var inner = Ui.Panel(b, "Inside", new Vector2(0.5f, 0.5f), new Vector2(720 - 2 * BubbleEdge, 240 - 2 * BubbleEdge),
-                                 new Color(1f, 1f, 1f, 0.95f), rounded: true);
+                                 new Color(1f, 1f, 1f, 0.97f));
+            Ui.Round(inner, BubbleRadius - BubbleEdge);
             // Large text so a child 2-3 m away can read it; shrinks only for long lines.
             m_Text = Ui.Text(inner.rectTransform, "Line", new Vector2(0.5f, 0.5f), new Vector2(660, 210), 62);
             m_Text.resizeTextForBestFit = true;
             m_Text.resizeTextMinSize = 40;
             m_Text.resizeTextMaxSize = 62;
-            m_Text.color = AppConfig.Current.BackgroundColor; // deep navy text
+            m_Text.font = Ui.HeavyFont;
+            m_Text.color = Ui.Theme.Navy900; // deep navy text
 
             SetMood(Mood.Idle);
             Say(null);
@@ -244,8 +256,8 @@ namespace PostureCheck
 
             // The bubble pulses gently while the line is being spoken.
             float talk = AudioPlayer.Speaking ? 1f + 0.025f * Mathf.Abs(Mathf.Sin(Time.time * 11f)) : 1f;
-            var bs = m_Bubble.rectTransform.localScale.x;
-            m_Bubble.rectTransform.localScale = Vector3.one * Mathf.Lerp(bs, talk, 1f - Mathf.Exp(-Time.deltaTime * 20f));
+            var bs = m_BubbleRoot.localScale.x;
+            m_BubbleRoot.localScale = Vector3.one * Mathf.Lerp(bs, talk, 1f - Mathf.Exp(-Time.deltaTime * 20f));
         }
 
         /// <summary>Where the mascot's feet go: under the top margin, lifted by <paramref name="hop"/>.</summary>
@@ -275,7 +287,7 @@ namespace PostureCheck
             if (line == m_Line) return;
             m_Line = line;
             bool show = !string.IsNullOrEmpty(line);
-            m_Bubble.gameObject.SetActive(show);
+            m_BubbleRoot.gameObject.SetActive(show);
             if (show) m_Text.text = line;
         }
 

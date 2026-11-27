@@ -154,7 +154,7 @@ namespace PostureCheck
 
             if (!HasPath)
             {
-                if (!FeetVisible || !LayOutPath(lHeel, rHeel)) return;
+                if (!FeetVisible || !LayOutPath(lHeel, rHeel, frame, f)) return;
             }
 
             if (FeetVisible) m_Progress = Vector3.Dot((lHeel + rHeel) * 0.5f - PathStart, PathDir) / PathLength;
@@ -197,8 +197,12 @@ namespace PostureCheck
             return h > 0.05f ? h : 1f;
         }
 
-        /// <summary>The path runs from the star (or the feet, without a scanned floor) towards the point under the phone.</summary>
-        bool LayOutPath(Vector3 leftHeel, Vector3 rightHeel)
+        /// <summary>
+        /// The path runs from the star (or the feet, without a scanned floor) towards the point under the phone,
+        /// but ends where the feet are still in the camera image: near the phone the floor is out of view,
+        /// and a walk that ends there could never be finished.
+        /// </summary>
+        bool LayOutPath(Vector3 leftHeel, Vector3 rightHeel, Texture frame, float f)
         {
             m_Height = FloorHeight();
             Vector3 start;
@@ -213,6 +217,20 @@ namespace PostureCheck
             var toPhone = underPhone - start;
             float length = toPhone.magnitude * Mathf.Clamp(Cfg.pathFraction, 0.1f, 0.9f);
             if (length < 1e-3f) return false;
+
+            // Nearest floor the camera sees along the path: the bottom of the image, less a margin.
+            var dir = toPhone.normalized;
+            var bottom = new Vector2(frame.width * 0.5f, frame.height * Mathf.Clamp(Cfg.bottomMargin, 0f, 0.4f));
+            if (FloorMath.HitFloor(FloorMath.Ray(bottom, frame, f), Up, m_Height, out var nearest))
+            {
+                float reach = Vector3.Dot(nearest - start, dir); // how far towards the phone the feet stay in view
+                float visible = reach / ArriveAt; // the walk finishes at ArriveAt of the path
+                if (visible > 0.2f * length && visible < length)
+                {
+                    Debug.Log($"Walk: path shortened from {length:0.00} to {visible:0.00} to keep the feet in view");
+                    length = visible;
+                }
+            }
 
             PathStart = start;
             PathDir = toPhone.normalized;

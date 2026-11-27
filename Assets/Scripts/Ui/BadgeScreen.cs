@@ -25,14 +25,13 @@ namespace PostureCheck
             Ui.EnsureEventSystem();
             var canvas = Ui.Canvas("BadgeCanvas", parent, 25); // below the mascot (30)
             var root = canvas.transform;
-            var back = cfg.BackgroundColor;
-            back.a = 0.94f;
-            Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), back);
+            // scr-exit: teal glow near the top fading to navy.
+            Ui.RadialBackground(root, "Background", Ui.Theme.Teal700, Ui.Theme.Navy900, new Vector2(0.5f, 0.82f), 0.95f);
 
             // Confetti behind everything else.
             var confetti = new RectTransform[ConfettiCount];
             var speeds = new Vector3[ConfettiCount]; // x drift, y fall, spin
-            Color[] palette = { cfg.PostureLineColor, cfg.UiColor, cfg.PostureLineOutOfRangeColor, new Color(1f, 0.84f, 0.25f), Color.white };
+            Color[] palette = { cfg.PostureLineColor, cfg.UiColor, cfg.PostureLineOutOfRangeColor, Ui.Theme.Amber400, Color.white };
             for (int i = 0; i < ConfettiCount; i++)
             {
                 var piece = Ui.Panel(root, "Confetti", new Vector2(Random.value, 1.1f + Random.value * 0.9f),
@@ -44,7 +43,7 @@ namespace PostureCheck
             var rays = new GameObject("Rays", typeof(RawImage)).GetComponent<RawImage>();
             rays.transform.SetParent(root, false);
             rays.texture = MakeRays();
-            rays.color = new Color(1f, 0.85f, 0.3f, 0.35f);
+            rays.color = Ui.Theme.A(Ui.Theme.Amber400, 0.12f); // soft, so the teal glow behind stays visible
             rays.raycastTarget = false;
             Ui.Place(rays.rectTransform, new Vector2(0.5f, 0.56f), new Vector2(1100, 1100));
 
@@ -67,10 +66,11 @@ namespace PostureCheck
 
             var title = Ui.Text(root, "Title", new Vector2(0.5f, 0.86f), new Vector2(1000, 140), 96);
             title.font = Ui.HeavyFont;
-            title.color = cfg.PostureLineColor;
+            title.color = Color.white;
             title.text = L("badge.title");
             var name = Ui.Text(root, "BadgeName", new Vector2(0.5f, 0.3f), new Vector2(980, 120), 64);
             name.font = Ui.HeavyFont;
+            name.color = Ui.Theme.Amber200;
             name.text = L("badge.name");
 
             var hold = HoldButton.Create(root, L("badge.parentHold"), new Vector2(0.5f, 0.12f), new Vector2(760, 150), HoldSeconds);
@@ -127,7 +127,7 @@ namespace PostureCheck
             r.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
-        /// <summary>A gold medal with a darker rim and a white star, anti-aliased.</summary>
+        /// <summary>An amber medal (the prototype's badge-medal: light top-left, cream ring, darker rim) with a white star, anti-aliased.</summary>
         static Texture2D MakeMedal()
         {
             const int size = 256;
@@ -140,8 +140,10 @@ namespace PostureCheck
                 float r = k % 2 == 0 ? 0.27f : 0.115f;
                 star[k] = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
             }
-            var gold = new Color(1f, 0.78f, 0.2f);
-            var rim = new Color(0.86f, 0.55f, 0.08f);
+            var gold = Ui.Theme.Amber500;
+            var light = Ui.Theme.Amber200;
+            var rim = Ui.Theme.Amber100; // cream ring
+            var edge = Ui.Theme.Amber600;
             float aa = 1.5f / size;
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -151,9 +153,11 @@ namespace PostureCheck
                 float outer = Mathf.Clamp01((0.48f - d) / aa);
                 if (outer <= 0f) { px[y * size + x] = new Color32(0, 0, 0, 0); continue; }
                 float inner = Mathf.Clamp01((0.40f - d) / aa);
-                // Soft light from the top-left.
-                var face = Color.Lerp(gold * 0.85f, Color.Lerp(gold, Color.white, 0.35f), Mathf.Clamp01(0.5f + (p.y - p.x) * 1.2f));
-                var c = Color.Lerp(rim, face, inner);
+                float ring = Mathf.Clamp01((0.465f - d) / aa); // thin darker rim outside the cream ring
+                // Radial light from the top-left (35% 30%), amber in the middle, darker at the edge.
+                float r = (p - new Vector2(-0.15f, 0.2f)).magnitude / 0.62f;
+                var face = r < 0.68f ? Color.Lerp(light, gold, r / 0.68f) : Color.Lerp(gold, edge, (r - 0.68f) / 0.32f);
+                var c = Color.Lerp(Color.Lerp(edge, rim, ring), face, inner);
                 float s = StarCoverage(p, star, aa);
                 c = Color.Lerp(c, Color.white, s * inner);
                 c.a = outer;
@@ -217,12 +221,19 @@ namespace PostureCheck
 
         public static HoldButton Create(Transform parent, string label, Vector2 anchor, Vector2 size, float seconds)
         {
-            var back = Ui.Panel(parent, "HoldButton", anchor, size, AppConfig.Current.UiColor, rounded: true);
+            // The prototype's amber "Parent summary" button: amber gradient, navy text, soft amber shadow.
+            float radius = Mathf.Min(18f * Ui.DesignScale, size.y * 0.5f);
+            Ui.ShadowAt(parent, anchor, size, Ui.Theme.A(Ui.Theme.Amber500, 0.34f), 26f, new Vector2(0f, -22f));
+            var back = Ui.Panel(parent, "HoldButton", anchor, size, Color.white);
+            Ui.Round(back, radius);
+            Ui.Gradient(back, Ui.Theme.Amber400, Ui.Theme.Amber600);
             back.raycastTarget = true;
-            var fill = Ui.Panel(back.rectTransform, "Fill", new Vector2(0f, 0.5f), new Vector2(0f, size.y), new Color(1f, 1f, 1f, 0.3f), rounded: true);
+            var fill = Ui.Panel(back.rectTransform, "Fill", new Vector2(0f, 0.5f), new Vector2(0f, size.y), new Color(1f, 1f, 1f, 0.35f), rounded: true);
+            Ui.Round(fill, radius);
             fill.rectTransform.pivot = new Vector2(0f, 0.5f);
             var text = Ui.Text(back.rectTransform, "Label", new Vector2(0.5f, 0.5f), size - new Vector2(40, 0), 46);
             text.font = Ui.HeavyFont;
+            text.color = Ui.Theme.Navy900;
             text.text = label;
             text.resizeTextForBestFit = true;
             text.resizeTextMinSize = 30;

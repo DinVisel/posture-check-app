@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace PostureCheck
 {
     /// <summary>
-    /// Plain start screen: the app name and a "Start check" button. The mascot greets from its
-    /// corner (driven by <see cref="FlowController"/>).
+    /// Start screen: the app name and a "Start check" button on the prototype's light teal welcome
+    /// background. The mascot greets from its corner (driven by <see cref="FlowController"/>).
     /// </summary>
     public class StartScreen : MonoBehaviour
     {
@@ -17,11 +17,12 @@ namespace PostureCheck
             Ui.EnsureEventSystem();
             var canvas = Ui.Canvas("StartCanvas", transform, 20);
             var root = canvas.transform;
-            Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), config.BackgroundColor);
+            // Welcome background: soft teal glow at the top fading to white (scr-welcome).
+            Ui.RadialBackground(root, "Background", Ui.Theme.Teal100, Color.white, new Vector2(0.5f, 0.9f), 1.1f);
             var title = Ui.Text(root, "AppName", new Vector2(0.5f, 0.72f), new Vector2(1000, 200), 110);
             title.font = Ui.HeavyFont;
             title.text = config.appName;
-            title.color = config.PostureLineColor; // luminous teal reads well on the navy background
+            title.color = Ui.Theme.Navy900; // welcome-title: navy on the light background
 
             bool started = false;
             var button = Ui.Button(root, "Start", config.Line("start.button"), new Vector2(0.5f, 0.45f), new Vector2(620, 170));

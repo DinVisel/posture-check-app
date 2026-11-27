@@ -61,6 +61,7 @@ namespace PostureCheck
         Transform m_Star;
         Canvas m_Canvas;
         Text m_Hint;
+        Image m_HintFill, m_HintBorder;
         Button m_UseButton;
         Outcome m_Choice;
         bool m_LoaderStartedHere;
@@ -128,6 +129,7 @@ namespace PostureCheck
                     };
                     Debug.Log($"FloorScanner: spot {Result.spotInCamera} up {Result.floorUpInCamera} (camera space)");
                     m_Hint.text = L("scan.locked");
+                    StyleHint("scan.locked");
                     AudioPlayer.SayNow("scan.locked");
                     AudioPlayer.Success();
                     break;
@@ -148,7 +150,20 @@ namespace PostureCheck
         void SetHint(string key)
         {
             m_Hint.text = L(key);
+            StyleHint(key);
             AudioPlayer.Show(key);
+        }
+
+        /// <summary>Banner colours by line: found (teal), warning (orange) or plain.</summary>
+        void StyleHint(string key)
+        {
+            if (m_HintBorder == null) return;
+            bool found = key == "scan.found" || key == "scan.locked";
+            bool warn = key == "scan.noFloor" || key == "scan.unavailable";
+            m_HintBorder.color = found ? Ui.Theme.Teal400 : warn ? Ui.Theme.Orange500 : new Color(1f, 1f, 1f, 0.16f);
+            var fill = found ? Color.Lerp(Ui.Theme.Navy900, Ui.Theme.Teal600, 0.35f)
+                     : warn ? Color.Lerp(Ui.Theme.Navy900, Ui.Theme.Orange500, 0.25f) : Ui.Theme.Navy900;
+            m_HintFill.color = Ui.Theme.A(fill, 0.9f);
         }
 
         /// <summary>Floor planes get the animated squares; higher planes (tables, sofas) and lost ones fade out.</summary>
@@ -373,15 +388,19 @@ namespace PostureCheck
             m_Canvas = Ui.Canvas("ScanCanvas", transform, 20);
             var root = m_Canvas.transform;
 
-            var hintBack = AppConfig.Current.BackgroundColor;
-            hintBack.a = 0.75f; // see-through over the camera image
-            Ui.Panel(root, "HintBackground", new Vector2(0.5f, 0.9f), new Vector2(1000, 220), hintBack, rounded: true);
+            // Status banner (scan-status-banner): see-through navy card; its edge turns teal when a spot
+            // is found and orange on a warning.
+            m_HintFill = Ui.Card(root, "HintBackground", new Vector2(0.5f, 0.9f), new Vector2(1000, 220),
+                                 Ui.Theme.A(Ui.Theme.Navy900, 0.88f), new Color(1f, 1f, 1f, 0.16f),
+                                 1.5f * Ui.DesignScale, 15f * Ui.DesignScale);
+            m_HintBorder = m_HintFill.transform.parent.GetComponent<Image>();
             m_Hint = Ui.Text(root, "Hint", new Vector2(0.5f, 0.9f), new Vector2(940, 200), 52);
+            m_Hint.font = Ui.HeavyFont;
 
             // Aiming ring in the centre: the spot under it is the one that gets chosen.
-            Ui.Panel(root, "Reticle", new Vector2(0.5f, 0.5f), new Vector2(24, 24), Color.white, rounded: true);
+            Ui.Panel(root, "Reticle", new Vector2(0.5f, 0.5f), new Vector2(24, 24), Ui.Theme.Teal300, rounded: true);
 
-            var skip = Ui.Button(root, "Skip", L("scan.skip"), new Vector2(0.25f, 0.08f), new Vector2(400, 140));
+            var skip = Ui.Button(root, "Skip", L("scan.skip"), new Vector2(0.25f, 0.08f), new Vector2(400, 140), Ui.ButtonStyle.Ghost);
             skip.onClick.AddListener(() => m_Choice = Outcome.Skipped);
             m_UseButton = Ui.Button(root, "UseSpot", L("scan.useSpot"), new Vector2(0.72f, 0.08f), new Vector2(520, 140));
             m_UseButton.onClick.AddListener(() => m_Choice = Outcome.Found);

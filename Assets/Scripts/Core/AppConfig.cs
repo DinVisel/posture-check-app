@@ -179,6 +179,10 @@ namespace PostureCheck
             public int minStepsPerFoot = 2;
             /// <summary>Seconds with the feet in view before the walk ends with whatever it has.</summary>
             public float timeoutSeconds = 60f;
+            /// <summary>Total seconds (feet in view or not) before the walk ends anyway, so it can never hang.</summary>
+            public float maxSeconds = 120f;
+            /// <summary>The path's end stays this far (fraction of frame height) above the bottom of the camera image, so the feet stay in view.</summary>
+            public float bottomMargin = 0.1f;
             /// <summary>A heel slower than this (path lengths per second) is planted; faster than swingSpeed it is moving.</summary>
             public float stanceSpeed = 0.35f;
             public float swingSpeed = 0.8f;

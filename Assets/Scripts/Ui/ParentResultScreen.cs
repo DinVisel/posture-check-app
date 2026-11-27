@@ -12,6 +12,8 @@ namespace PostureCheck
     /// the child's positions with the posture lines drawn on (tap one to see it full screen), and
     /// "This is not a diagnosis." on every result. "Measured values" opens the numbers behind it.
     /// Silent on purpose: nothing about the result is spoken, so the child does not hear it.
+    /// Look: the prototype's light parent summary (scr-parent): white cards with thin slate borders,
+    /// an orange or green headline card, a blue "not a diagnosis" banner.
     /// </summary>
     public static class ParentResultScreen
     {
@@ -24,6 +26,8 @@ namespace PostureCheck
         const float CardWidth = 468f;
         const float CardImageHeight = 600f;
         const float CardCaption = 76f;
+        const float CardRadius = 18f * Ui.DesignScale;
+        const float Border = 1.5f * Ui.DesignScale;
 
         static readonly MeasureKind[] ValueOrder =
         {
@@ -44,7 +48,7 @@ namespace PostureCheck
             Ui.EnsureEventSystem();
             var canvas = Ui.Canvas("ParentResultCanvas", host.transform, 25);
             var root = canvas.transform;
-            Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), cfg.BackgroundColor);
+            Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), Ui.Theme.Surface);
 
             var flagged = new HashSet<ResultLogic.Sign>();
             foreach (var f in result.findings) flagged.Add(f.sign);
@@ -54,23 +58,25 @@ namespace PostureCheck
 
             var title = Add(content, Ui.Text(content, "Title", Vector2.zero, new Vector2(ContentWidth, 110), 70), ref y, 110f);
             title.font = Ui.HeavyFont;
-            title.color = cfg.PostureLineColor;
+            title.color = Ui.Theme.Navy900;
             title.text = L("result.parentTitle");
             y += Gap * 0.5f;
 
-            // Headline card, coloured by outcome; as tall as its text.
-            var cardColor = result.outcome switch
+            // Headline card, coloured by outcome (result-hero-card: orange for signs, green for good); as tall as its text.
+            var (cardFill, cardBorder) = result.outcome switch
             {
-                ResultLogic.Outcome.SignsFound => cfg.PostureLineOutOfRangeColor,
-                ResultLogic.Outcome.Incomplete => new Color(0.4f, 0.45f, 0.55f),
-                _ => cfg.UiColor,
+                ResultLogic.Outcome.SignsFound => (Ui.Theme.Orange50, Ui.Theme.Orange300),
+                ResultLogic.Outcome.Incomplete => (Color.white, Ui.Theme.Slate200),
+                _ => (Ui.Theme.Green50, Ui.Theme.Green300),
             };
             var headlineText = L(result.HeadlineLine);
             float headH = TextHeight(headlineText, 52, ContentWidth - 80f, heavy: true) + 80f;
-            var card = Ui.Panel(content, "Headline", Vector2.zero, new Vector2(ContentWidth, headH), cardColor, rounded: true);
-            Place(card.rectTransform, ref y, headH);
-            var headline = Ui.Text(card.rectTransform, "Text", new Vector2(0.5f, 0.5f), new Vector2(ContentWidth - 80f, headH - 40f), 52);
+            var card = Ui.Card(content, "Headline", Vector2.zero, new Vector2(ContentWidth, headH), cardFill, cardBorder, Border, CardRadius);
+            var cardRt = (RectTransform)card.transform.parent;
+            Place(cardRt, ref y, headH);
+            var headline = Ui.Text(cardRt, "Text", new Vector2(0.5f, 0.5f), new Vector2(ContentWidth - 80f, headH - 40f), 52);
             headline.font = Ui.HeavyFont;
+            headline.color = Ui.Theme.Navy900;
             headline.text = headlineText;
             y += Gap;
 
@@ -104,7 +110,7 @@ namespace PostureCheck
             {
                 AddLabel(content, L("result.positions"), ref y);
                 var hint = AddBody(content, L("result.positionsHint"), ref y, 36);
-                hint.color = new Color(0.78f, 0.82f, 0.88f);
+                hint.color = Ui.Theme.Slate500;
                 y += 10f;
                 viewer = new GameObject("ViewerHolder", typeof(RectTransform));
                 viewer.transform.SetParent(root, false);
@@ -129,16 +135,17 @@ namespace PostureCheck
                 y += Gap * 0.5f;
             }
 
-            // Shown on every result, whatever it says.
-            var noteBack = cfg.BubbleBorderColor;
-            noteBack.a = 0.22f;
-            var note = Ui.Panel(content, "NotDiagnosis", Vector2.zero, new Vector2(ContentWidth, 190), noteBack, rounded: true);
-            Place(note.rectTransform, ref y, 190f);
-            var noteText = Ui.Text(note.rectTransform, "Text", new Vector2(0.5f, 0.64f), new Vector2(ContentWidth - 60f, 70), 50);
+            // Shown on every result, whatever it says (not-diag-banner: light blue).
+            var noteFill = Ui.Card(content, "NotDiagnosis", Vector2.zero, new Vector2(ContentWidth, 190), Ui.Theme.Blue50, Ui.Theme.Blue200,
+                                   Border, 14f * Ui.DesignScale);
+            var note = (RectTransform)noteFill.transform.parent;
+            Place(note, ref y, 190f);
+            var noteText = Ui.Text(note, "Text", new Vector2(0.5f, 0.64f), new Vector2(ContentWidth - 60f, 70), 50);
             noteText.font = Ui.HeavyFont;
+            noteText.color = Ui.Theme.Blue800;
             noteText.text = L("result.notDiagnosis");
-            var limits = Ui.Text(note.rectTransform, "Limits", new Vector2(0.5f, 0.26f), new Vector2(ContentWidth - 60f, 70), 30);
-            limits.color = new Color(0.8f, 0.83f, 0.88f);
+            var limits = Ui.Text(note, "Limits", new Vector2(0.5f, 0.26f), new Vector2(ContentWidth - 60f, 70), 30);
+            limits.color = Ui.Theme.A(Ui.Theme.Blue800, 0.8f);
             limits.text = L("results.note");
             FitText(limits, 22, 30);
             y += Gap;
@@ -146,13 +153,16 @@ namespace PostureCheck
             content.sizeDelta = new Vector2(Width, y);
 
             // Fixed bottom bar.
-            var bar = Ui.Panel(root, "BottomBar", new Vector2(0.5f, 0f), new Vector2(4000, BottomBar), cfg.BackgroundColor);
+            var bar = Ui.Panel(root, "BottomBar", new Vector2(0.5f, 0f), new Vector2(4000, BottomBar), Color.white);
             bar.rectTransform.pivot = new Vector2(0.5f, 0f);
             bar.raycastTarget = true;
+            var line = Ui.Panel(bar.rectTransform, "TopLine", new Vector2(0.5f, 1f), new Vector2(4000, 3f), Ui.Theme.Slate200);
+            line.rectTransform.pivot = new Vector2(0.5f, 1f);
             var details = BuildDetails(root, values, poses);
             details.SetActive(false);
             var choice = Choice.None;
-            var showDetails = Ui.Button(bar.rectTransform, "Details", L("result.details"), new Vector2(0.5f, 0.5f), new Vector2(460, 140));
+            var showDetails = Ui.Button(bar.rectTransform, "Details", L("result.details"), new Vector2(0.5f, 0.5f), new Vector2(460, 140),
+                                        Ui.ButtonStyle.Secondary);
             ((RectTransform)showDetails.transform).anchoredPosition = new Vector2(-250f, 0f);
             showDetails.onClick.AddListener(() => details.SetActive(true));
             var again = Ui.Button(bar.rectTransform, "CheckAgain", L("result.again"), new Vector2(0.5f, 0.5f), new Vector2(460, 140));
@@ -174,7 +184,7 @@ namespace PostureCheck
             var cfg = AppConfig.Current;
             const float h = 130f;
             var button = Ui.Button(content, "Reminder", L("reminder.button").Replace("{months}", cfg.reminder.months.ToString()),
-                                   Vector2.zero, new Vector2(ContentWidth, h));
+                                   Vector2.zero, new Vector2(ContentWidth, h), Ui.ButtonStyle.Secondary);
             Place((RectTransform)button.transform, ref y, h);
             var label = button.GetComponentInChildren<Text>();
             label.fontSize = 42;
@@ -266,8 +276,9 @@ namespace PostureCheck
             var t = Ui.Text(content, "Label", Vector2.zero, new Vector2(ContentWidth, 70), 46);
             t.font = Ui.HeavyFont;
             t.alignment = TextAnchor.MiddleLeft;
-            t.color = AppConfig.Current.PostureLineColor;
-            t.text = text;
+            t.color = Ui.Theme.Slate500; // section label: small caps grey, like the prototype
+            t.text = text.ToUpperInvariant();
+            t.fontSize = 36;
             Place(t.rectTransform, ref y, 70f);
             y += 6f;
         }
@@ -278,6 +289,7 @@ namespace PostureCheck
             var t = Ui.Text(content, "Body", Vector2.zero, new Vector2(ContentWidth, h), size);
             t.alignment = TextAnchor.UpperLeft;
             t.lineSpacing = 1.15f;
+            t.color = Ui.Theme.Navy700;
             t.text = text;
             Place(t.rectTransform, ref y, h);
             y += Gap;
@@ -310,8 +322,10 @@ namespace PostureCheck
         static Button BuildCard(RectTransform content, PositionSnapshot snap, ICollection<ResultLogic.Sign> flagged, float x, float y)
         {
             var cfg = AppConfig.Current;
-            var back = new Color(1f, 1f, 1f, 0.08f);
-            var cardImg = Ui.Panel(content, "PositionCard", Vector2.zero, new Vector2(CardWidth, CardImageHeight + CardCaption), back, rounded: true);
+            // White card with a thin slate border (metric-row / result card look).
+            var fill = Ui.Card(content, "PositionCard", Vector2.zero, new Vector2(CardWidth, CardImageHeight + CardCaption),
+                               Color.white, Ui.Theme.Slate200, Border, CardRadius);
+            var cardImg = fill.transform.parent.GetComponent<Image>();
             cardImg.raycastTarget = true;
             var rt = cardImg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
@@ -327,7 +341,7 @@ namespace PostureCheck
             cap.rectTransform.pivot = new Vector2(0.5f, 0f);
             cap.font = Ui.HeavyFont;
             cap.text = snap.caption;
-            cap.color = snap.kind == PositionSnapshot.Kind.Pose && !snap.held ? new Color(0.75f, 0.78f, 0.84f) : Color.white;
+            cap.color = snap.kind == PositionSnapshot.Kind.Pose && !snap.held ? Ui.Theme.Slate400 : Ui.Theme.Navy900;
             FitText(cap, 24, 36);
 
             var button = cardImg.gameObject.AddComponent<Button>();
@@ -376,10 +390,10 @@ namespace PostureCheck
             {
                 int prev = (index - 1 + snapshots.Count) % snapshots.Count;
                 int next = (index + 1) % snapshots.Count;
-                var p = Ui.Button(br, "Previous", "<", new Vector2(0.5f, 0f), new Vector2(150, 150));
+                var p = Ui.Button(br, "Previous", "<", new Vector2(0.5f, 0f), new Vector2(150, 150), Ui.ButtonStyle.Ghost);
                 ((RectTransform)p.transform).anchoredPosition = new Vector2(-420f, 110f);
                 p.onClick.AddListener(() => OpenViewer(holder, snapshots, prev, flagged));
-                var n = Ui.Button(br, "Next", ">", new Vector2(0.5f, 0f), new Vector2(150, 150));
+                var n = Ui.Button(br, "Next", ">", new Vector2(0.5f, 0f), new Vector2(150, 150), Ui.ButtonStyle.Ghost);
                 ((RectTransform)n.transform).anchoredPosition = new Vector2(420f, 110f);
                 n.onClick.AddListener(() => OpenViewer(holder, snapshots, next, flagged));
             }
@@ -393,24 +407,27 @@ namespace PostureCheck
                                        IReadOnlyList<FlowController.PoseResult> poses)
         {
             var cfg = AppConfig.Current;
-            var panel = Ui.Panel(root, "DetailsPanel", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), new Color(0f, 0f, 0f, 0.6f));
+            // Dimmed backdrop and a white sheet (pdf-modal / pdf-sheet).
+            var panel = Ui.Panel(root, "DetailsPanel", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), Ui.Theme.A(Ui.Theme.Navy900, 0.72f));
             panel.raycastTarget = true; // blocks taps on the screen behind
             var go = panel.gameObject;
-            var box = Ui.Panel(go.transform, "Box", new Vector2(0.5f, 0.5f), new Vector2(1000, 1300), cfg.BackgroundColor, rounded: true);
+            var boxFill = Ui.Card(go.transform, "Box", new Vector2(0.5f, 0.5f), new Vector2(1000, 1300), Color.white, Ui.Theme.Slate200,
+                                  Border, 24f * Ui.DesignScale);
+            var box = boxFill.transform.parent.GetComponent<Image>();
 
             var title = Ui.Text(box.rectTransform, "Title", new Vector2(0.5f, 0.92f), new Vector2(940, 110), 62);
             title.font = Ui.HeavyFont;
-            title.color = cfg.PostureLineColor;
+            title.color = Ui.Theme.Navy900;
             title.text = L("results.title");
 
-            string flagHex = "#" + ColorUtility.ToHtmlStringRGB(cfg.PostureLineOutOfRangeColor);
+            string flagHex = "#" + ColorUtility.ToHtmlStringRGB(Ui.Theme.Orange600);
             var sb = new StringBuilder();
             foreach (var kind in ValueOrder)
             {
                 var v = values != null && values.TryGetValue(kind, out var r) ? r : MeasureValue.CouldNotMeasure;
                 string value = v.Format(kind);
                 if (v.IsFlagged(kind, cfg.thresholds)) value = $"<color={flagHex}>{value}  {L("results.flag")}</color>";
-                else if (!v.measured) value = $"<color=#AAAAAA>{value}</color>";
+                else if (!v.measured) value = $"<color=#94A3B8>{value}</color>";
                 sb.Append(L("results." + kind)).Append(":  ").Append(value).Append('\n');
             }
             int held = 0;
@@ -419,13 +436,14 @@ namespace PostureCheck
 
             var rows = Ui.Text(box.rectTransform, "Rows", new Vector2(0.5f, 0.52f), new Vector2(900, 760), 44);
             rows.alignment = TextAnchor.MiddleLeft;
+            rows.color = Ui.Theme.Navy900;
             rows.lineSpacing = 1.25f;
             rows.supportRichText = true;
             rows.text = sb.ToString();
             FitText(rows, 28, 44);
 
             var note = Ui.Text(box.rectTransform, "Note", new Vector2(0.5f, 0.18f), new Vector2(900, 110), 30);
-            note.color = new Color(0.8f, 0.8f, 0.8f);
+            note.color = Ui.Theme.Slate500;
             note.text = L("results.note");
 
             var close = Ui.Button(box.rectTransform, "Close", L("result.close"), new Vector2(0.5f, 0.07f), new Vector2(400, 120));

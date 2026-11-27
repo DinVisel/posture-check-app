@@ -26,7 +26,8 @@ namespace PostureCheck
             Ui.Place((RectTransform)go.transform, anchor, new Vector2(260, 480));
             var anim = go.AddComponent<PhoneFlipAnimation>();
 
-            var body = Ui.Panel(go.transform, "Body", new Vector2(0.5f, 0.5f), new Vector2(260, 480), Color.white, rounded: true);
+            var body = Ui.Panel(go.transform, "Body", new Vector2(0.5f, 0.5f), new Vector2(260, 480), Ui.Theme.Teal400, rounded: true);
+            Ui.Round(body, 14f * Ui.DesignScale);
             anim.m_Phone = body.rectTransform;
 
             // Back: brand colour with a camera lens near the top.
@@ -36,7 +37,8 @@ namespace PostureCheck
             anim.m_Back = back.gameObject;
 
             // Front: dark screen with a simple smiling face, so "screen facing the room" is clear.
-            var front = Ui.Panel(body.transform, "Front", new Vector2(0.5f, 0.5f), new Vector2(232, 452), cfg.BackgroundColor, rounded: true);
+            var front = Ui.Panel(body.transform, "Front", new Vector2(0.5f, 0.5f), new Vector2(232, 452), Color.white, rounded: true);
+            Ui.Gradient(front, Ui.Theme.Navy800, Ui.Theme.Navy900);
             Ui.Panel(front.transform, "EyeL", new Vector2(0.36f, 0.58f), new Vector2(28, 28), cfg.PostureLineColor, rounded: true);
             Ui.Panel(front.transform, "EyeR", new Vector2(0.64f, 0.58f), new Vector2(28, 28), cfg.PostureLineColor, rounded: true);
             Ui.Panel(front.transform, "Mouth", new Vector2(0.5f, 0.45f), new Vector2(90, 16), cfg.PostureLineColor, rounded: true);
