@@ -21,6 +21,7 @@ namespace PostureCheck
         Image[] m_Lines = new Image[0];
         Image[] m_Dots = new Image[0];
         int m_Line, m_Dot;
+        bool m_Walking;
         static Sprite s_Disc;
 
         /// <summary>Adds the animation, filling <paramref name="size"/> inside <paramref name="parent"/>.</summary>
@@ -48,6 +49,15 @@ namespace PostureCheck
             return f;
         }
 
+        /// <summary>A child walking towards the viewer over stepping stones (the walking check's demo).</summary>
+        public static PostureFigure CreateWalking(Transform parent, Vector2 size)
+        {
+            var f = Create(parent, ResultLogic.Sign.Feet, size);
+            f.m_Walking = true;
+            f.Draw();
+            return f;
+        }
+
         void Update()
         {
             m_Time += Time.deltaTime;
@@ -62,7 +72,8 @@ namespace PostureCheck
             m_Line = m_Dot = 0;
             var t = AppConfig.Current.thresholds;
             float w = Wave();
-            switch (m_Sign)
+            if (m_Walking) Walking();
+            else switch (m_Sign)
             {
                 case ResultLogic.Sign.ShoulderTilt: FrontBody(tiltShoulders: w * 12f, tiltHips: 0f, knee: 0f, t.shoulderTiltDeg, 0f); break;
                 case ResultLogic.Sign.HipTilt: FrontBody(tiltShoulders: 0f, tiltHips: w * 12f, knee: 0f, 0f, t.hipTiltDeg); break;
@@ -163,6 +174,63 @@ namespace PostureCheck
                 Dot(heel, m_Thick * 2.6f, c);
                 Dot(toe, m_Thick * 2.6f, c);
             }
+        }
+
+        /// <summary>
+        /// Front view of a child walking towards the viewer: it grows as it comes closer over four stones (lit as
+        /// they are reached), with legs stepping and arms swinging, then starts again from the far end.
+        /// </summary>
+        void Walking()
+        {
+            const float approach = 3.6f, stride = 0.9f;
+            float h = m_Size.y, u = h / 12f;
+            float s = (m_Time % approach) / approach;
+            float Scale(float k) => Mathf.Lerp(0.5f, 1f, k);
+            float OriginY(float k) => Mathf.Lerp(1.6f * u, -0.2f * u, k);
+
+            // Stones (drawn under the figure), from far (small, high) to near.
+            for (int i = 0; i < 4; i++)
+            {
+                float k = i / 3f, sc = Scale(k);
+                var at = new Vector2(0f, OriginY(k) - 5.3f * u * sc);
+                Oval(at, new Vector2(3.2f * u * sc, 0.8f * u * sc), s >= k - 0.02f ? Ui.Theme.Teal300 : Ui.Theme.Slate200);
+            }
+
+            float sc0 = Scale(s);
+            float phase = m_Time * 2f * Mathf.PI / stride;
+            float liftL = Mathf.Max(0f, Mathf.Sin(phase)), liftR = Mathf.Max(0f, -Mathf.Sin(phase));
+            var o = new Vector2(0f, OriginY(s) + Mathf.Abs(Mathf.Sin(phase)) * 0.12f * u * sc0); // a small bob each step
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * u * sc0;
+
+            var neck = P(0f, 2.6f);
+            var pelvis = P(0f, -0.6f);
+            Dot(P(0f, 3.7f), 1.7f * u * sc0, m_Body); // head
+            Line(neck, pelvis, m_Body, m_Thick * sc0);
+            Line(P(-1.3f, 2.6f), P(1.3f, 2.6f), m_Body, m_Thick * sc0);
+            Line(P(-0.8f, -0.6f), P(0.8f, -0.6f), m_Body, m_Thick * sc0);
+            // Arms swing opposite to the legs (seen from the front: the hand comes up a little).
+            Line(P(1.3f, 2.6f), P(1.55f, -0.4f + liftR * 0.7f), m_Body, m_Thick * sc0);
+            Line(P(-1.3f, 2.6f), P(-1.55f, -0.4f + liftL * 0.7f), m_Body, m_Thick * sc0);
+            // Legs: the lifted foot comes up and the knee bends.
+            foreach (int side in new[] { 1, -1 })
+            {
+                float lift = side > 0 ? liftL : liftR;
+                var hip = P(side * 0.8f, -0.6f);
+                var knee = P(side * (0.85f + lift * 0.15f), -2.8f + lift * 0.7f);
+                var ankle = P(side * 0.85f, -5f + lift * 0.9f);
+                Line(hip, knee, m_Ok, m_Thick * 1.2f * sc0);
+                Line(knee, ankle, m_Ok, m_Thick * 1.2f * sc0);
+                Dot(ankle, m_Thick * 2.4f * sc0, m_Ok); // the feet the camera has to see
+            }
+        }
+
+        /// <summary>An oval under everything else (the stones).</summary>
+        void Oval(Vector2 at, Vector2 size, Color color)
+        {
+            Dot(at, 1f, color);
+            var img = m_Dots[m_Dot - 1];
+            img.rectTransform.sizeDelta = size;
+            img.transform.SetAsFirstSibling();
         }
 
         static Vector2 Rot(Vector2 v, float deg)

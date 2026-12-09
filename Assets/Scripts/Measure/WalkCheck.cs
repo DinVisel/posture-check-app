@@ -29,6 +29,9 @@ namespace PostureCheck
 
         public enum Phase { Off, ToStart, Toward, Back, Done }
 
+        /// <summary>Why a walk gave too few steps (said to the child after the walk, and to the parent if the feet could not be measured).</summary>
+        public enum Problem { None, FeetOutOfView, NotFacing, FeetUnclear, NoSteps, NotAtStart }
+
         public Phase Current { get; private set; } = Phase.Off;
         /// <summary>True once the path is laid out (needs the feet in view once).</summary>
         public bool HasPath { get; private set; }
@@ -40,6 +43,14 @@ namespace PostureCheck
         public bool Facing { get; private set; }
         /// <summary>Measured walks towards the phone so far.</summary>
         public int PassesDone { get; private set; }
+        /// <summary>Steps counted so far in the walk going on now (both feet).</summary>
+        public int PassSteps => m_Left.passSteps.Count + m_Right.passSteps.Count;
+        /// <summary>Both feet's heel and toe seen clearly enough this frame for a step angle.</summary>
+        public bool FeetClear { get; private set; }
+        /// <summary>Why the last finished walk had too few steps (None if it was fine).</summary>
+        public Problem LastProblem { get; private set; }
+        /// <summary>Goes up by one every time a finished walk had a problem.</summary>
+        public int ProblemCount { get; private set; }
 
         /// <summary>Floor "up" and the path in device coordinates; distances in metres with a scanned floor.</summary>
         public Vector3 Up { get; private set; }
@@ -62,7 +73,7 @@ namespace PostureCheck
 
             public bool hasLast, moving, swung, sampling;
             public Vector3 lastHeel, sum;
-            public float stanceTime;
+            public float stanceTime, lostTime;
             public int frames;
             /// <summary>Foot directions of this foot's finished steps in the current walk.</summary>
             public readonly List<Vector3> passSteps = new();
@@ -70,7 +81,7 @@ namespace PostureCheck
             public readonly List<float> angles = new();
 
             public void ResetStance() { sampling = false; sum = Vector3.zero; frames = 0; stanceTime = 0f; }
-            public void ResetTracking() { hasLast = false; moving = false; swung = false; ResetStance(); }
+            public void ResetTracking() { hasLast = false; moving = false; swung = false; lostTime = 0f; ResetStance(); }
         }
 
         readonly Foot m_Left = new(BodyPoint.LeftHeel, BodyPoint.LeftFootIndex, true);
@@ -82,6 +93,16 @@ namespace PostureCheck
         float m_LastTime = -1f;
         bool m_HasPassStart;
         Vector3 m_PassStart, m_PassEnd;
+        /// <summary>Furthest progress this walk, and how long the feet have been out of view since last seen.</summary>
+        float m_MaxProgress, m_FeetLostFor;
+        /// <summary>This walk's time towards the phone, and how much of it went with feet out of view, not facing, or feet unclear.</summary>
+        float m_PassTime, m_PassLost, m_PassNotFacing, m_PassUnclear;
+        /// <summary>Total time spent going back to the start, and how often each problem came up.</summary>
+        float m_ToStartTime;
+        readonly int[] m_ProblemTimes = new int[6];
+
+        /// <summary>A planted foot needs this many good frames for a step.</summary>
+        const int MinStepFrames = 2;
 
         static AppConfig.WalkSettings Cfg => AppConfig.Current.walk;
         int StoneCount => Mathf.Max(1, Cfg.stones);
@@ -89,6 +110,10 @@ namespace PostureCheck
         float ArriveAt => 1f - 0.5f / StoneCount;
         /// <summary>Path progress (one stone spacing) below which the child is back at the star.</summary>
         float StartBelow => 1f / StoneCount;
+        /// <summary>Steps count from half a stone spacing on (before that the child is still turning round on the star).</summary>
+        float StepsFrom => 0.5f / StoneCount;
+        /// <summary>Past this, a walk that loses the feet at the bottom of the picture, or turns back, still counts as finished.</summary>
+        float NearEnd => ArriveAt - 1f / StoneCount;
 
         /// <summary>Starts the walk. The path is laid out as soon as the feet are seen.</summary>
         public void Begin(TurnTracker.FloorInFront floor)
@@ -96,6 +121,10 @@ namespace PostureCheck
             m_Floor = floor;
             HasPath = false;
             PassesDone = 0;
+            LastProblem = Problem.None;
+            ProblemCount = 0;
+            m_ToStartTime = 0f;
+            System.Array.Clear(m_ProblemTimes, 0, m_ProblemTimes.Length);
             m_Left.angles.Clear();
             m_Right.angles.Clear();
             StartWalk(Phase.ToStart);
@@ -124,6 +153,9 @@ namespace PostureCheck
         {
             Current = phase;
             m_HasPassStart = false;
+            m_MaxProgress = 0f;
+            m_FeetLostFor = 0f;
+            m_PassTime = m_PassLost = m_PassNotFacing = m_PassUnclear = 0f;
             m_Left.ResetTracking();
             m_Right.ResetTracking();
             m_Left.passSteps.Clear();
@@ -170,7 +202,18 @@ namespace PostureCheck
             }
 
             if (FeetVisible) m_Progress = Vector3.Dot((lAnkle + rAnkle) * 0.5f - PathStart, PathDir) / PathLength;
-            UpdatePhase(lAnkle, rAnkle);
+            FeetClear = leftOk && rightOk;
+            if (Current == Phase.Toward)
+            {
+                // What goes wrong during this walk, so the child and the parent can be told why it did not count.
+                m_PassTime += dt;
+                if (!FeetVisible) m_PassLost += dt;
+                else if (!Facing) m_PassNotFacing += dt;
+                else if (!FeetClear) m_PassUnclear += dt;
+            }
+            else if (Current == Phase.ToStart || Current == Phase.Back) m_ToStartTime += dt;
+            UpdatePhase(lAnkle, rAnkle, dt);
+            if (Current == Phase.Done) return;
 
             if (Current == Phase.Toward && Facing)
             {
@@ -257,7 +300,7 @@ namespace PostureCheck
             return true;
         }
 
-        void UpdatePhase(Vector3 leftHeel, Vector3 rightHeel)
+        void UpdatePhase(Vector3 leftHeel, Vector3 rightHeel, float dt)
         {
             int n = StoneCount;
             switch (Current)
@@ -270,6 +313,15 @@ namespace PostureCheck
 
                 case Phase.Toward:
                     for (int i = 0; i < n; i++) StoneReached[i] = m_Progress >= (i + 1f) / n - 0.5f / n;
+                    m_FeetLostFor = FeetVisible ? 0f : m_FeetLostFor + dt;
+                    if (FeetVisible) m_MaxProgress = Mathf.Max(m_MaxProgress, m_Progress);
+                    // Close to the end, the feet often leave the bottom of the picture, or the child turns back
+                    // early: the walk still counts, instead of waiting for a last stone that is never reached.
+                    if (m_MaxProgress >= NearEnd && (m_FeetLostFor > 0.6f || FeetVisible && m_Progress < m_MaxProgress - 0.3f))
+                    {
+                        FinishWalk();
+                        break;
+                    }
                     if (!Facing || !FeetVisible) break;
                     var mid = (leftHeel + rightHeel) * 0.5f;
                     if (!m_HasPassStart) { m_PassStart = mid; m_HasPassStart = true; }
@@ -286,25 +338,63 @@ namespace PostureCheck
             var dir = travel.magnitude > 0.3f * PathLength ? travel.normalized : PathDir;
             var leftSide = Vector3.Cross(Up, dir); // the walking child's left
             foreach (var foot in new[] { m_Left, m_Right })
+                if (foot.sampling && foot.frames >= MinStepFrames) foot.passSteps.Add(foot.sum); // a step still being sampled
+
+            // A walk with no step on one of the feet: find out why, so it can be said.
+            LastProblem = m_Left.passSteps.Count > 0 && m_Right.passSteps.Count > 0 ? Problem.None : WhyNoSteps();
+            if (LastProblem != Problem.None)
             {
-                // Finish a step still being sampled if it has enough frames.
-                if (foot.sampling && foot.frames >= 3) foot.passSteps.Add(foot.sum);
+                ProblemCount++;
+                m_ProblemTimes[(int)LastProblem]++;
+            }
+            foreach (var foot in new[] { m_Left, m_Right })
+            {
                 var outward = foot.left ? leftSide : -leftSide;
                 foreach (var v in foot.passSteps)
                     foot.angles.Add(Mathf.Atan2(Vector3.Dot(v, outward), Vector3.Dot(v, dir)) * Mathf.Rad2Deg);
             }
             PassesDone++;
-            Debug.Log($"Walk: pass {PassesDone} done, steps L {m_Left.passSteps.Count} R {m_Right.passSteps.Count}");
+            Debug.Log($"Walk: pass {PassesDone} done, steps L {m_Left.passSteps.Count} R {m_Right.passSteps.Count}, problem {LastProblem}" +
+                      $" (of {m_PassTime:0.0}s: feet lost {m_PassLost:0.0}s, not facing {m_PassNotFacing:0.0}s, feet unclear {m_PassUnclear:0.0}s)");
             StartWalk(PassesDone >= Mathf.Max(1, Cfg.passes) ? Phase.Done : Phase.Back);
+        }
+
+        /// <summary>The biggest reason this walk gave no steps on a foot.</summary>
+        Problem WhyNoSteps()
+        {
+            float t = Mathf.Max(0.5f, m_PassTime);
+            if (m_PassLost / t > 0.3f) return Problem.FeetOutOfView;
+            if (m_PassNotFacing / t > 0.3f) return Problem.NotFacing;
+            if (m_PassUnclear / t > 0.3f) return Problem.FeetUnclear;
+            return Problem.NoSteps;
+        }
+
+        /// <summary>
+        /// Why the feet could not be measured, for the parent: the problem seen most often in the walks, or, if no
+        /// walk was finished, what was going on (feet never in view, not back at the start, or this walk's problem).
+        /// </summary>
+        public Problem Diagnose()
+        {
+            int best = 0;
+            for (int i = 1; i < m_ProblemTimes.Length; i++) if (m_ProblemTimes[i] > m_ProblemTimes[best]) best = i;
+            if (best != 0 && m_ProblemTimes[best] > 0) return (Problem)best;
+            if (!HasPath) return Problem.FeetOutOfView;
+            if (PassesDone == 0 && Current != Phase.Toward && m_ToStartTime > 5f) return Problem.NotAtStart;
+            if (Current == Phase.Toward && m_PassTime > 1f) return WhyNoSteps();
+            return Problem.NoSteps;
         }
 
         void Track(Foot foot, bool ok, Vector3 heel, Vector3 toe, float dt)
         {
             if (!ok)
             {
-                foot.ResetTracking(); // a lost foot must be seen moving again before its next step counts
+                // A heel or toe that is unsure for a moment does not end the step; lost for longer, the foot
+                // must be seen moving again before its next step counts.
+                foot.lostTime += dt;
+                if (foot.lostTime > Mathf.Max(0f, Cfg.footLostSeconds)) foot.ResetTracking();
                 return;
             }
+            foot.lostTime = 0f;
             if (!foot.hasLast || dt <= 0f)
             {
                 foot.lastHeel = heel;
@@ -318,7 +408,7 @@ namespace PostureCheck
             if (speed > Cfg.swingSpeed)
             {
                 // Lifted: a step still being sampled ends here.
-                if (foot.sampling && foot.frames >= 3) foot.passSteps.Add(foot.sum);
+                if (foot.sampling && foot.frames >= MinStepFrames) foot.passSteps.Add(foot.sum);
                 foot.ResetStance();
                 foot.moving = true;
                 foot.swung = true;
@@ -329,7 +419,7 @@ namespace PostureCheck
                 foot.moving = false;
                 // A step counts only after the foot swung, and not on the star where the child turns round.
                 float footProgress = Vector3.Dot(heel - PathStart, PathDir) / PathLength;
-                if (foot.swung && footProgress > StartBelow)
+                if (foot.swung && footProgress > StepsFrom)
                 {
                     foot.ResetStance();
                     foot.sampling = true;
@@ -347,7 +437,7 @@ namespace PostureCheck
             foot.stanceTime += dt;
             if (foot.stanceTime >= Cfg.stanceSampleSeconds)
             {
-                if (foot.frames >= 3) foot.passSteps.Add(foot.sum);
+                if (foot.frames >= MinStepFrames) foot.passSteps.Add(foot.sum);
                 foot.ResetStance(); // standing on: no more samples until the foot lifts again
                 foot.swung = false;
             }

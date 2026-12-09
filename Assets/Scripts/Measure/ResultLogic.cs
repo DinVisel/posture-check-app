@@ -44,6 +44,8 @@ namespace PostureCheck
             public readonly List<Sign> notMeasured = new();
             /// <summary>Signs left out on purpose (the grown-up chose to finish early); they do not make the result incomplete.</summary>
             public readonly List<Sign> notChecked = new();
+            /// <summary>Line id saying why a sign in <see cref="notMeasured"/> could not be measured, where it is known.</summary>
+            public readonly Dictionary<Sign, string> why = new();
 
             /// <summary>Line id of the headline: "result.good", "result.signs" or "result.incomplete".</summary>
             public string HeadlineLine => outcome switch

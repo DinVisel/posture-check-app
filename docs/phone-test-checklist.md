@@ -78,6 +78,12 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 - [ ] With the floor scan skipped (or the circle off screen) it says "where you started" instead of "the circle"
 - [ ] After each measured walk (except the last): "Nice walking! One more time." with a chime
 - [ ] "You walked like a pro!" at the end
+- [ ] At the start the mascot explains the walk, and a **How to walk** card shows under it for the whole walk: a looping walker on stones and four numbered steps
+- [ ] The card's live line shows "Walk 1 of 3", steps counted going up while walking, and green/orange "Feet seen", "Facing the phone", "Heels and toes clear"
+- [ ] Walking past the last stone (feet leave the bottom of the picture) or turning back early near the end still counts the walk
+- [ ] A walk with no steps on a foot gives a reason, spoken and in orange on the card (try: feet out of the picture, walking sideways, sliding the feet)
+- [ ] If the feet could not be measured, the parent result says why next to "Feet when walking"
+- [ ] With normal slow walking in good light, at least 2 of 3 walks count steps on both feet
 
 ## 8. Badge (child screen)
 

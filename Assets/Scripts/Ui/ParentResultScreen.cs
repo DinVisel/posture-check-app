@@ -93,7 +93,12 @@ namespace PostureCheck
             {
                 AddLabel(content, L("result.notMeasuredLabel"), ref y);
                 var sb = new StringBuilder();
-                foreach (var s in result.notMeasured) sb.Append("•  ").Append(L("signName." + s)).Append('\n');
+                foreach (var s in result.notMeasured)
+                {
+                    sb.Append("•  ").Append(L("signName." + s));
+                    if (result.why.TryGetValue(s, out var why)) sb.Append(": ").Append(L(why));
+                    sb.Append('\n');
+                }
                 AddBody(content, sb.ToString().TrimEnd(), ref y);
             }
             if (result.notChecked.Count > 0)

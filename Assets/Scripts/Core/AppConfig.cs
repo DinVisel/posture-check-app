@@ -184,12 +184,14 @@ namespace PostureCheck
             /// <summary>The path's end stays this far (fraction of frame height) above the bottom of the camera image, so the feet stay in view.</summary>
             public float bottomMargin = 0.1f;
             /// <summary>Visibility needed for the heel and toe points used for the foot angle (capped at minVisibility).</summary>
-            public float footMinVisibility = 0.4f;
+            public float footMinVisibility = 0.3f;
+            /// <summary>A heel or toe unsure for up to this long (seconds) does not end the step being measured.</summary>
+            public float footLostSeconds = 0.4f;
             /// <summary>A heel slower than this (path lengths per second) is planted; faster than swingSpeed it is moving.</summary>
             public float stanceSpeed = 0.35f;
             public float swingSpeed = 0.8f;
             /// <summary>Seconds of a planted foot used for its angle.</summary>
-            public float stanceSampleSeconds = 0.5f;
+            public float stanceSampleSeconds = 0.3f;
         }
 
         [Serializable]
@@ -330,7 +332,7 @@ namespace PostureCheck
             ["step.skip"] = "Skip step",
             ["poses.almost"] = "Almost! Keep holding!",
             ["walk.toStart"] = "Go back to the circle!",
-            ["walk.towardMe"] = "Walk to me on the stones!",
+            ["walk.towardMe"] = "Walk slowly to me on the stones!",
             ["walk.back"] = "Now walk back to the circle!",
             ["walk.done"] = "You walked like a pro!",
             ["walk.again"] = "Nice walking! One more time.",
@@ -376,6 +378,32 @@ namespace PostureCheck
             ["choice.no"] = "Finish",
             ["choice.finished"] = "All done! Great job!",
             ["poses.stepBack"] = "Take a step back so I can see your hands!",
+            ["walk.intro"] = "Now let's walk! Watch the little walker. Walk slowly to me on the stones, facing me, then go back. Three times!",
+            ["walk.guide.title"] = "How to walk",
+            ["walk.guide.step1"] = "Stand at the start (the circle, or where you began).",
+            ["walk.guide.step2"] = "Walk slowly to me on the stones, facing me.",
+            ["walk.guide.step3"] = "Keep your feet in the picture: stop at the last stone.",
+            ["walk.guide.step4"] = "Walk back to the start, then do it again.",
+            ["walk.guide.count"] = "Walk {0} of {1}",
+            ["walk.guide.steps"] = "{0} steps counted",
+            ["walk.guide.feet.ok"] = "Feet seen",
+            ["walk.guide.feet.bad"] = "Feet not in the picture",
+            ["walk.guide.facing.ok"] = "Facing the phone",
+            ["walk.guide.facing.bad"] = "Not facing the phone",
+            ["walk.guide.clear.ok"] = "Heels and toes clear",
+            ["walk.guide.clear.bad"] = "Heels and toes hard to see",
+            ["walk.problem.FeetOutOfView"] = "I lost your feet! Keep them in the picture, and stop at the last stone.",
+            ["walk.problem.NotFacing"] = "Walk facing me, so I can see your face!",
+            ["walk.problem.FeetUnclear"] = "I couldn't see your heels and toes. Socks or shoes help, and more light!",
+            ["walk.problem.NoSteps"] = "I couldn't count your steps. Walk slowly, with normal steps, no sliding or running!",
+            ["walk.problem.NotAtStart"] = "Go all the way back to the start first!",
+            ["walk.why.FeetOutOfView"] = "the feet were often outside the camera picture. Put the phone further away or a little lower, so the feet stay in view up to the last stone.",
+            ["walk.why.NotFacing"] = "the child was not facing the phone while walking towards it.",
+            ["walk.why.FeetUnclear"] = "the heels and toes were hard to see. More light, and socks or shoes that stand out from the floor, help.",
+            ["walk.why.NoSteps"] = "no clear steps could be counted. Slow, normal steps work best; sliding, running or standing still give none.",
+            ["walk.why.NotAtStart"] = "the child did not go back to the start between walks, so no walk began.",
+            ["walk.why.Skipped"] = "the walk was skipped.",
+            ["walk.why.None"] = "not enough steps were counted on both feet.",
             ["walk.toStartNoCircle"] = "Go back to where you started!",
             ["walk.backNoCircle"] = "Now walk back to where you started!",
             ["result.goodPartial"] = "Looks good for what we checked.",

@@ -63,6 +63,8 @@ namespace PostureCheck
         readonly System.Collections.Generic.List<PoseResult> m_PoseResults = new();
         /// <summary>Signs left out because the grown-up chose to finish before the poses and walk.</summary>
         readonly System.Collections.Generic.HashSet<ResultLogic.Sign> m_NotChecked = new();
+        /// <summary>Line id saying why the feet could not be measured (set by the walk), for the parent result.</summary>
+        string m_FeetWhy;
 
         readonly System.Collections.Generic.List<PositionSnapshot> m_Snapshots = new();
         /// <summary>Still pictures of the positions for the parent screen; memory only, released when the check ends.</summary>
@@ -162,6 +164,7 @@ namespace PostureCheck
 
             Current = State.ParentResult;
             Result = ResultLogic.Evaluate(m_Results, AppConfig.Current.thresholds, m_NotChecked);
+            if (m_FeetWhy != null && Result.notMeasured.Contains(ResultLogic.Sign.Feet)) Result.why[ResultLogic.Sign.Feet] = m_FeetWhy;
             Debug.Log($"Flow: result {Result.outcome}, signs [{string.Join(", ", Result.findings)}], not measured [{string.Join(", ", Result.notMeasured)}]");
             yield return ParentResultScreen.Run(this, Result, m_Results, m_PoseResults, m_Snapshots);
 
@@ -180,8 +183,11 @@ namespace PostureCheck
         {
             mascot.SetMood(Mascot.Mood.Idle);
             walkCheck.Begin(Floor);
-            float active = 0f, total = 0f, cheerUntil = 0f;
-            int passes = walkCheck.PassesDone;
+            // The instruction card with the walking demo stays up for the whole walk; the mascot explains it first.
+            var guide = WalkGuide.Create(transform);
+            mascot.Line("walk.intro", now: true);
+            float active = 0f, total = 0f, cheerUntil = Time.time + 7f;
+            int passes = walkCheck.PassesDone, problems = 0;
             bool walkSnapped = false; // one picture, at the end of the first measured walk
             var walkCfg = AppConfig.Current.walk;
             // "active" counts while the child is seen; "total" always, so the walk can never hang.
@@ -193,12 +199,23 @@ namespace PostureCheck
                 bool seen = walkCheck.PersonSeen;
                 Current = feet ? State.Walk : State.Setup;
                 if (seen) active += Time.deltaTime; // the child is there, even if the feet are not in view
+                guide.SetStatus(walkCheck.PassesDone + 1, Mathf.Max(1, walkCfg.passes), feet, walkCheck.Facing, walkCheck.FeetClear, walkCheck.PassSteps);
                 if (walkCheck.PassesDone > passes)
                 {
                     // A measured walk finished: cheer before asking for the walk back.
                     passes = walkCheck.PassesDone;
                     if (!walkSnapped && feet) walkSnapped = Snap(PositionSnapshot.Kind.Walk, L("snap.walk")) != null;
-                    if (walkCheck.Current != WalkCheck.Phase.Done)
+                    if (walkCheck.ProblemCount > problems)
+                    {
+                        // The walk gave too few steps: say why, so the next one works.
+                        problems = walkCheck.ProblemCount;
+                        string key = "walk.problem." + walkCheck.LastProblem;
+                        Debug.Log($"Flow: walk {passes} had a problem: {walkCheck.LastProblem}");
+                        mascot.Line(key, now: true);
+                        guide.ShowProblem(L(key));
+                        cheerUntil = Time.time + 6f;
+                    }
+                    else if (walkCheck.Current != WalkCheck.Phase.Done)
                     {
                         mascot.Line("walk.again", now: true);
                         AudioPlayer.Success();
@@ -218,6 +235,14 @@ namespace PostureCheck
             if (walkCheck.Current != WalkCheck.Phase.Done) Debug.Log(m_SkipRequested ? "Flow: walk skipped by tap" : "Flow: walk timed out");
             m_Results[MeasureKind.FootLeft] = walkCheck.Result(left: true);
             m_Results[MeasureKind.FootRight] = walkCheck.Result(left: false);
+            if (!m_Results[MeasureKind.FootLeft].measured || !m_Results[MeasureKind.FootRight].measured)
+            {
+                // Tell the parent why; the child hears it too if the walk ran out of time.
+                var why = m_SkipRequested && walkCheck.PassesDone == 0 ? "Skipped" : walkCheck.Diagnose().ToString();
+                m_FeetWhy = "walk.why." + why;
+                Debug.Log($"Flow: feet not measured: {why}");
+            }
+            Destroy(guide.gameObject);
             Debug.Log($"Flow: walk {walkCheck.PassesDone} passes, steps L {walkCheck.Steps(true)} R {walkCheck.Steps(false)}");
             walkCheck.End();
         }
