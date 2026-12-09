@@ -75,7 +75,7 @@
     "side.turn": "Now turn sideways, like you're walking past me!",
     "side.holdStill": "Hold still and look straight ahead!",
     "side.tryAgain": "Oops, you moved! One more quick try.",
-    "side.done": "Supercircle! Check complete.",
+    "side.done": "Super standing! That part is done.",
     "poses.faceMe": "Turn to face me again!",
     "poses.airplane": "Be an airplane! Arms out wide.",
     "poses.reachUp": "Reach up to the sky!",
@@ -83,10 +83,21 @@
     "poses.hold": "Hold it...",
     "poses.great": "Great pose!",
     "poses.next": "Let's try the next one.",
+    "step.skip": "Skip step",
     "poses.almost": "Almost! Keep holding!",
+    "poses.stepBack": "Take a step back so I can see your hands!",
     "walk.toStart": "Go back to the circle!",
     "walk.towardMe": "Walk to me on the stones!",
     "walk.back": "Now walk back to the circle!",
+    "walk.toStartNoCircle": "Go back to where you started!",
+    "walk.backNoCircle": "Now walk back to where you started!",
+    "choice.say": "Great standing! Want to do some moves and walking too? Hold your hand on a button.",
+    "choice.title": "Standing check done!",
+    "choice.question": "Go on to the moves and walking?",
+    "choice.hint": "Hold a hand over a button, or tap it.",
+    "choice.yes": "Keep going",
+    "choice.no": "Finish",
+    "choice.finished": "All done! Great job!",
     "walk.done": "You walked like a pro!",
     "walk.again": "Nice walking! One more time.",
     "results.title": "Check results",
@@ -99,7 +110,7 @@
     "results.FootRight": "Right foot angle",
     "results.poses": "Poses held",
     "results.flag": "(outside range)",
-    "results.note": "Placeholder limits, not clinically checked. This is not a diagnosis.",
+    "results.note": "Limits from studies of healthy children (see Sources), not checked by a clinician. This is not a diagnosis.",
     "turn.shelfHint": "Lean it on a shelf at chest height.",
     "badge.title": "You did it!",
     "badge.name": "Super Stander badge",
@@ -112,6 +123,8 @@
     "result.incomplete": "No signs found in what we could measure, but some parts could not be measured. Please try the check again.",
     "result.signsLabel": "What we noticed:",
     "result.notMeasuredLabel": "Could not measure:",
+    "result.notCheckedLabel": "Not checked (finished early):",
+    "result.goodPartial": "Looks good for what we checked.",
     "result.notDiagnosis": "This is not a diagnosis.",
     "result.details": "Measured values",
     "result.again": "Check again",
@@ -124,8 +137,66 @@
     "reminder.text": "It has been {months} months. {mascot} is ready for another check.",
     "reminder.channel": "Check reminders",
     "reminder.channelInfo": "A reminder when the next posture check is due.",
+    "snap.walk": "Walking",
+    "detail.title": "What we measured here",
+    "detail.ok": "In the expected range",
+    "detail.flag": "Outside the expected range",
+    "detail.notMeasured": "Could not measure",
+    "range.within": "Expected: within ±{max} either way",
+    "range.between": "Expected: {min} to {max}",
+    "range.below": "Expected: up to {max} forward",
+    "about.ShoulderTilt": "How level the shoulders are, seen from the front. 0° is level; + means the left shoulder is higher.",
+    "about.HipTilt": "How level the hips are, seen from the front. 0° is level; + means the left hip is higher.",
+    "about.KneeLeft": "How much the left leg bends at the knee, seen from the front. + means the knee leans in (knock-knee), − means it bows out.",
+    "about.KneeRight": "How much the right leg bends at the knee, seen from the front. + means the knee leans in (knock-knee), − means it bows out.",
+    "about.HeadForward": "How far the head sits forward of the shoulder, seen from the side. 0° means the ear is straight above the shoulder.",
+    "about.FootLeft": "Which way the left foot points while walking. + means toes out, − means toes in.",
+    "about.FootRight": "Which way the right foot points while walking. + means toes out, − means toes in.",
+    "basis.ShoulderTilt": "Limit from healthy children aged 6–10 (Souza et al. 2022). See Sources.",
+    "basis.HipTilt": "Limit from healthy children aged 6–10 (Souza et al. 2022). See Sources.",
+    "basis.KneeLeft": "Limit from healthy children aged 2–11 (Heath & Staheli 1993). See Sources.",
+    "basis.KneeRight": "Limit from healthy children aged 2–11 (Heath & Staheli 1993). See Sources.",
+    "basis.HeadForward": "Placeholder limit, not taken from a study yet.",
+    "basis.FootLeft": "Limit from children and adults (Staheli 1983). See Sources.",
+    "basis.FootRight": "Limit from children and adults (Staheli 1983). See Sources.",
+    "detail.pose.held": "Held for {hold} seconds (after {seconds} seconds of trying).",
+    "detail.pose.notHeld": "Not held within the time limit ({timeout} seconds).",
+    "detail.pose.about": "Guided poses show balance and how the arms and legs move. They are not compared with health limits.",
+    "detail.pose.limbs": "Arm and leg angles when the picture was taken (0° = hanging down, 90° = straight out, 180° = straight up):",
+    "detail.pose.limb": "{name}: {angle} (aim {target} ± {tol})",
+    "detail.pose.limbOk": "matches",
+    "detail.pose.limbOff": "off",
+    "detail.pose.limbHidden": "not seen",
+    "segname.leftUpperArm": "Left upper arm",
+    "segname.leftForearm": "Left forearm",
+    "segname.rightUpperArm": "Right upper arm",
+    "segname.rightForearm": "Right forearm",
+    "segname.leftThigh": "Left thigh",
+    "segname.leftShin": "Left shin",
+    "segname.rightThigh": "Right thigh",
+    "segname.rightShin": "Right shin",
+    "info.learnLabel": "Learn about each sign",
+    "info.learnHint": "Tap one to see what it is, what can cause it and when to see a doctor.",
+    "info.noticed": "noticed",
+    "info.learnMore": "Learn more",
+    "info.section.what": "What it is",
+    "info.section.common": "How common is it?",
+    "info.section.causes": "What can cause it",
+    "info.section.effects": "What it can lead to",
+    "info.section.doctor": "When to see a doctor",
+    "info.section.sources": "Sources",
+    "info.disclaimer": "General information from the sources above, not advice about your child. This app does not diagnose; talk to a doctor if you are worried.",
+    "info.figureHint.ShoulderTilt": "The shoulder line tilts; it turns orange past the app's limit.",
+    "info.figureHint.HipTilt": "The hip line tilts; it turns orange past the app's limit.",
+    "info.figureHint.Knees": "Knees bowing out, straight, then leaning in (knock knees).",
+    "info.figureHint.HeadForward": "Seen from the side: the head moves forward of the shoulder.",
+    "info.figureHint.Feet": "Seen from above, walking up: feet turning out, then in.",
+    "sources.button": "Sources",
+    "sources.title": "Sources and credits",
+    "sources.intro": "The methods, models and tools this app is built on. Tap a source to open it.",
+    "sources.limitsNote": "Shoulder, hip, knee and foot limits come from the studies of healthy children listed above (Flag limits). The head-forward limit is still a placeholder. The limits have not been checked by a clinician, and the phone measures less precisely than the methods in these studies. This is not a diagnosis.",
     "result.positions": "Positions",
-    "result.positionsHint": "Tap a picture to see it bigger. Orange lines show what we noticed.",
+    "result.positionsHint": "Tap a picture to see it bigger, with what we measured there. Orange lines show what we noticed.",
     "snap.front": "Standing, front",
     "snap.side": "Standing, side",
     "snap.held": "held",
@@ -152,7 +223,7 @@
       "id": "airplane",
       "line": "poses.airplane",
       "holdSeconds": 3.0,
-      "toleranceDeg": 25.0,
+      "toleranceDeg": 35.0,
       "timeoutSeconds": 20.0,
       "targets": [
         {
@@ -177,7 +248,7 @@
       "id": "reachUp",
       "line": "poses.reachUp",
       "holdSeconds": 3.0,
-      "toleranceDeg": 25.0,
+      "toleranceDeg": 35.0,
       "timeoutSeconds": 20.0,
       "targets": [
         {
@@ -202,7 +273,7 @@
       "id": "star",
       "line": "poses.star",
       "holdSeconds": 3.0,
-      "toleranceDeg": 25.0,
+      "toleranceDeg": 35.0,
       "timeoutSeconds": 20.0,
       "targets": [
         {
@@ -233,19 +304,20 @@
     }
   ],
   "thresholds": {
-    "_note": "Placeholder values, not clinically checked.",
-    "shoulderTiltDeg": 3.0,
+    "_note": "Limits from published studies of healthy children (docs/sources.md, 'Flag limits'); not yet checked by a clinician. The head-forward limit is still a placeholder.",
+    "_shoulderHipNote": "Shoulder and hip tilt: outside mean +/- 2 SD of healthy children aged 6-10 (Souza et al. 2022: acromions -0.65 +/- 2.32 deg, ASIS -0.65 +/- 2.17 deg). Supported by Akel et al. 2008 (clavicle angle 2.2 +/- 1.7 deg) and Moharrami et al. 2023 (pelvic obliquity 95th percentile 5.6 deg).",
+    "shoulderTiltDeg": 5.0,
     "shoulderTiltMarginDeg": 0.5,
-    "hipTiltDeg": 3.0,
+    "hipTiltDeg": 5.0,
     "hipTiltMarginDeg": 0.5,
-    "_kneeNote": "Knee bend in the front view: positive = knee towards the middle (knock-knee), negative = outwards (bow-leg).",
-    "kneeMinDeg": -8.0,
-    "kneeMaxDeg": 8.0,
-    "_headNote": "Head forward: ear's horizontal distance in front of the shoulder divided by torso length (side view).",
-    "headForwardMax": 0.15,
-    "headForwardMargin": 0.02,
-    "_footNote": "Foot angle to the walking direction while walking: positive = toes out, negative = toes in.",
-    "footAngleMinDeg": -5.0,
+    "_kneeNote": "Knee bend in the front view: positive = knee towards the middle (knock-knee), negative = outwards (bow-leg). Heath & Staheli 1993: knock-knee up to 12 deg is normal at 2-11 years; bow-legs after age 2 are not.",
+    "kneeMinDeg": 0.0,
+    "kneeMaxDeg": 12.0,
+    "_headNote": "Head forward (side view): degrees the shoulder-to-ear line leans forward from vertical; 0 = ear above the shoulder (the plumb-line ideal). Like 90 minus the craniovertebral angle, but from the shoulder instead of C7, so CVA cut-offs (49-50 deg in children) do not carry over. PLACEHOLDER limit (about what the old 0.15 ratio meant) until measured on healthy children.",
+    "headForwardMaxDeg": 20.0,
+    "headForwardMarginDeg": 2.0,
+    "_footNote": "Foot angle to the walking direction while walking: positive = toes out, negative = toes in. Staheli 1983: normal 0 to +20 deg; about -5 deg is mild in-toeing.",
+    "footAngleMinDeg": 0.0,
     "footAngleMaxDeg": 20.0,
     "smoothingSeconds": 0.5,
     "minVisibility": 0.6
@@ -301,5 +373,187 @@
   "camera": {
     "_note": "Front camera vertical field of view in degrees; tune per test phone.",
     "frontVerticalFovDeg": 60.0
-  }
+  },
+  "choice": {
+    "_note": "'Keep going?' before the poses and walk. Holding a hand over a button for dwellSeconds picks it; a tap works too. Buttons sit buttonX from the left/right edges and buttonY up from the bottom (fractions of the screen).",
+    "dwellSeconds": 1.5,
+    "buttonX": 0.17,
+    "buttonY": 0.6
+  },
+  "_infoNote": "Learn-more sheets on the parent result screen, one per sign. Plain words for parents; every point comes from the sources listed with it (docs/sources.md, Learn more).",
+  "info": [
+    {
+      "sign": "ShoulderTilt",
+      "title": "Uneven shoulders",
+      "what": "One shoulder sits a little higher than the other when standing.",
+      "common": "Very common and often harmless: in a study of healthy teenagers, only about 1 in 5 had perfectly level shoulders.",
+      "causes": [
+        "Leaning or standing on one leg during the check.",
+        "Uneven hips, for example from one leg being a little longer than the other.",
+        "A sideways curve of the spine (scoliosis): uneven shoulders are one of its signs. In about 8 in 10 cases its cause is unknown, and it is not caused by bad posture, exercise or diet."
+      ],
+      "effects": [
+        "Slightly uneven shoulders on their own usually cause no problems.",
+        "If they come from scoliosis: it does not usually cause significant pain or other health problems, though some people have back pain. Mild scoliosis often needs no treatment."
+      ],
+      "doctor": "See a doctor if the difference is clear and shows up on several checks, or if you notice a curve in the back or your child leans to one side.",
+      "sources": [
+        {
+          "title": "NHS: Scoliosis",
+          "detail": "National Health Service (UK), reviewed 2023.",
+          "url": "https://www.nhs.uk/conditions/scoliosis/"
+        },
+        {
+          "title": "Akel et al. 2008, Eur Spine J 17:348-354",
+          "detail": "Shoulder balance in healthy adolescents.",
+          "url": "https://doi.org/10.1007/s00586-007-0546-0"
+        },
+        {
+          "title": "OrthoInfo: Lower limb length discrepancy",
+          "detail": "American Academy of Orthopaedic Surgeons.",
+          "url": "https://www.orthoinfo.org/en/diseases--conditions/limb-length-discrepancy"
+        }
+      ]
+    },
+    {
+      "sign": "HipTilt",
+      "title": "Uneven hips",
+      "what": "One hip sits a little higher than the other when standing.",
+      "common": "A small tilt is normal: in healthy people, a tilt of up to about 5° is common.",
+      "causes": [
+        "Putting more weight on one leg during the check.",
+        "A difference in leg length. More than half of people have a small one. Children sometimes stand with one hip higher or one knee bent to make up for it.",
+        "Less often, a past fracture, bone infection or another bone or nerve condition."
+      ],
+      "effects": [
+        "A small difference usually causes nothing.",
+        "A bigger leg-length difference can cause a noticeable limp and make running and playing harder.",
+        "Some studies link leg-length differences to low back pain; other studies do not."
+      ],
+      "doctor": "See a doctor if your child limps, walks on tiptoe on one side, or the difference is clear on several checks.",
+      "sources": [
+        {
+          "title": "OrthoInfo: Lower limb length discrepancy",
+          "detail": "American Academy of Orthopaedic Surgeons.",
+          "url": "https://www.orthoinfo.org/en/diseases--conditions/limb-length-discrepancy"
+        },
+        {
+          "title": "Moharrami et al. 2023, J Exp Orthop 10:57",
+          "detail": "Slight pelvic obliquity is normal in healthy people.",
+          "url": "https://doi.org/10.1186/s40634-023-00613-z"
+        }
+      ]
+    },
+    {
+      "sign": "Knees",
+      "title": "Knock knees and bow legs",
+      "what": "Seen from the front, the knees lean in towards each other (knock knees) or bow outwards (bow legs).",
+      "common": "Part of normal growth: bow legs are very common in toddlers, and many children look knock-kneed until about age 6. Legs may not be fully straight until 9 or 10.",
+      "causes": [
+        "Normal growth, by far the most common reason.",
+        "Rarely, Blount's disease, a problem with the growth plate at the top of the shin bone.",
+        "Rarely, rickets, a bone disease in children (from too little vitamin D, calcium or phosphorus)."
+      ],
+      "effects": [
+        "Usually nothing: they are variations of normal and need no treatment.",
+        "Bracing, special shoes and exercises are rarely helpful.",
+        "Teenagers whose bow legs persist may have hip, knee or ankle discomfort."
+      ],
+      "doctor": "See a doctor if bow legs are still there after age 3 or knock knees after age 7.",
+      "sources": [
+        {
+          "title": "HealthyChildren.org: Bowlegs and knock-knees",
+          "detail": "American Academy of Pediatrics.",
+          "url": "https://www.healthychildren.org/English/health-issues/conditions/orthopedic/Pages/Bowlegs-and-Knock-Knees.aspx"
+        },
+        {
+          "title": "OrthoInfo: Bowed legs (Blount's disease)",
+          "detail": "American Academy of Orthopaedic Surgeons.",
+          "url": "https://www.orthoinfo.org/en/diseases--conditions/bowed-legs-blounts-disease"
+        },
+        {
+          "title": "Heath & Staheli 1993, J Pediatr Orthop 13:259-262",
+          "detail": "Normal knee angles in children.",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/8459023/"
+        }
+      ]
+    },
+    {
+      "sign": "HeadForward",
+      "title": "Head forward",
+      "what": "Seen from the side, the head sits forward of the shoulders instead of above them.",
+      "common": "Research in children is still limited, and the limit this app uses for the head is a placeholder.",
+      "causes": [
+        "Looking down at screens: children who used a smartphone more than 4 hours a day held their head and neck more bent forward than those who used it less, even 30 minutes after putting it down.",
+        "Slouching or looking down during the check."
+      ],
+      "effects": [
+        "What this means long-term for children is not yet clear from research."
+      ],
+      "doctor": "See a doctor if your child often has neck or back pain or headaches.",
+      "sources": [
+        {
+          "title": "Abdel-Aziem et al. 2022, J Back Musculoskelet Rehabil 35:185-193",
+          "detail": "Smartphone use and head and neck posture in children aged 5-12.",
+          "url": "https://doi.org/10.3233/BMR-200334"
+        }
+      ]
+    },
+    {
+      "sign": "Feet",
+      "title": "Feet turning in or out",
+      "what": "While walking, the feet point inwards (in-toeing) or outwards (out-toeing) instead of roughly straight ahead.",
+      "common": "Common in young children. In most children younger than 8, in-toeing corrects itself.",
+      "causes": [
+        "In-toeing: a curved foot (metatarsus adductus), an inward twist of the shin (tibial torsion) or of the thigh bone (femoral anteversion).",
+        "Out-toeing: an outward twist of the shin or thigh bone, or flat feet, which make the feet look turned out."
+      ],
+      "effects": [
+        "In-toeing by itself does not cause pain, nor does it lead to arthritis.",
+        "Out-toeing may stay the same or become more noticeable as a child grows.",
+        "Special shoes, braces and exercises do not help either."
+      ],
+      "doctor": "See a doctor if turning in or out comes with pain, swelling or a limp.",
+      "sources": [
+        {
+          "title": "OrthoInfo: Intoeing",
+          "detail": "American Academy of Orthopaedic Surgeons.",
+          "url": "https://www.orthoinfo.org/en/diseases--conditions/intoeing"
+        },
+        {
+          "title": "UCSF: In-toeing and out-toeing in children",
+          "detail": "UCSF Benioff Children's Hospitals.",
+          "url": "https://www.ucsfhealth.org/childrens/care/conditions/in-toeing-and-out-toeing"
+        }
+      ]
+    }
+  ],
+  "_sourcesNote": "Shown on the Sources screen (start screen and parent result). Same list as docs/sources.md.",
+  "sources": [
+    { "title": "BlazePose: On-device Real-time Body Pose tracking", "detail": "Bazarevsky V., Grishchenko I., Raveendran K., Zhu T., Zhang F., Grundmann M. CVPR Workshop on Computer Vision for AR/VR, 2020. The body tracking model (33 body points).", "url": "https://arxiv.org/abs/2006.10204" },
+    { "title": "MediaPipe: A Framework for Building Perception Pipelines", "detail": "Lugaresi C. et al., Google, 2019. Detector + landmark tracking pipeline the app follows.", "url": "https://arxiv.org/abs/1906.08172" },
+    { "title": "MediaPipe Pose Landmarker", "detail": "Google AI Edge documentation. Body point numbering (0-32) and model variants.", "url": "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker" },
+    { "title": "BlazePose models for Unity Inference Engine", "detail": "Unity Technologies, Hugging Face. ONNX pose detector, landmark models and anchors used in the app.", "url": "https://huggingface.co/unity/inference-engine-blaze-pose" },
+    { "title": "1\u20ac Filter: A Simple Speed-based Low-pass Filter for Noisy Input in Interactive Systems", "detail": "Casiez G., Roussel N., Vogel D. CHI 2012, pp. 2527-2530. Smooths the body points.", "url": "https://doi.org/10.1145/2207676.2208639" },
+    { "title": "Unity Inference Engine (Sentis)", "detail": "Unity Technologies, package com.unity.ai.inference 2.6. Runs the models on the phone.", "url": "https://docs.unity3d.com/Packages/com.unity.ai.inference@2.6/manual/index.html" },
+    { "title": "AR Foundation", "detail": "Unity Technologies, package com.unity.xr.arfoundation 6.x. Floor scan.", "url": "https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.3/manual/index.html" },
+    { "title": "ARKit", "detail": "Apple. Floor detection on iPhone.", "url": "https://developer.apple.com/documentation/arkit" },
+    { "title": "ARCore", "detail": "Google. Floor detection on Android.", "url": "https://developers.google.com/ar" },
+    { "title": "Mobile Notifications", "detail": "Unity Technologies, package com.unity.mobile.notifications. Next-check reminder.", "url": "https://docs.unity3d.com/Packages/com.unity.mobile.notifications@2.4/manual/index.html" },
+    { "title": "Android TextToSpeech", "detail": "Android Developers. Spoken lines on Android.", "url": "https://developer.android.com/reference/android/speech/tts/TextToSpeech" },
+    { "title": "AVSpeechSynthesizer", "detail": "Apple. Spoken lines on iPhone.", "url": "https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer" },
+    { "title": "Flag limits: shoulder and hip tilt", "detail": "Souza T.G., Valle I.M.R., Batista I.T.S., Gomes L.E., Carvalho R.G.S. Postural assessment: quantitative evaluation of static posture in children from six to ten years old. Acta Fisiatr. 2022;29(1):18-24.", "url": "https://doi.org/10.11606/issn.2317-0190.v29i1a170112" },
+    { "title": "Flag limits: shoulder balance in healthy adolescents", "detail": "Akel I., Pekmezci M., Hayran M. et al. Evaluation of shoulder balance in the normal adolescent population and its correlation with radiological parameters. Eur Spine J. 2008;17(3):348-354.", "url": "https://doi.org/10.1007/s00586-007-0546-0" },
+    { "title": "Flag limits: pelvic obliquity", "detail": "Moharrami A., Mirghaderi P., Hoseini Zare N. et al. Slight pelvic obliquity is normal in a healthy population: a cross-sectional study. J Exp Orthop. 2023;10:57.", "url": "https://doi.org/10.1186/s40634-023-00613-z" },
+    { "title": "Flag limits: knee angle", "detail": "Heath C.H., Staheli L.T. Normal limits of knee angle in white children: genu varum and genu valgum. J Pediatr Orthop. 1993;13(2):259-262.", "url": "https://pubmed.ncbi.nlm.nih.gov/8459023/" },
+    { "title": "Flag limits: foot angle when walking", "detail": "Staheli L.T. In-toeing and out-toeing in children. J Fam Pract. 1983;16(5):1005-1011. Normal values: Staheli L.T., Corbett M., Wyss C., King H. J Bone Joint Surg Am. 1985;67(1):39-47.", "url": "https://cdn.mdedge.com/files/s3fs-public/jfp-archived-issues/1983-volume_16-17/JFP_1983-05_v16_i5_in-toeing-and-out-toeing-in-children.pdf" },
+    {"title": "Learn more: NHS: Scoliosis", "detail": "National Health Service (UK), reviewed 2023.", "url": "https://www.nhs.uk/conditions/scoliosis/"},
+    {"title": "Learn more: OrthoInfo: Lower limb length discrepancy", "detail": "American Academy of Orthopaedic Surgeons.", "url": "https://www.orthoinfo.org/en/diseases--conditions/limb-length-discrepancy"},
+    {"title": "Learn more: OrthoInfo: Bowed legs (Blount's disease)", "detail": "American Academy of Orthopaedic Surgeons.", "url": "https://www.orthoinfo.org/en/diseases--conditions/bowed-legs-blounts-disease"},
+    {"title": "Learn more: HealthyChildren.org: Bowlegs and knock-knees", "detail": "American Academy of Pediatrics.", "url": "https://www.healthychildren.org/English/health-issues/conditions/orthopedic/Pages/Bowlegs-and-Knock-Knees.aspx"},
+    {"title": "Learn more: OrthoInfo: Intoeing", "detail": "American Academy of Orthopaedic Surgeons.", "url": "https://www.orthoinfo.org/en/diseases--conditions/intoeing"},
+    {"title": "Learn more: UCSF: In-toeing and out-toeing in children", "detail": "UCSF Benioff Children's Hospitals.", "url": "https://www.ucsfhealth.org/childrens/care/conditions/in-toeing-and-out-toeing"},
+    {"title": "Learn more: Abdel-Aziem et al. 2022, J Back Musculoskelet Rehabil 35:185-193", "detail": "Smartphone use and head and neck posture in children aged 5-12.", "url": "https://doi.org/10.3233/BMR-200334"},
+    { "title": "Nunito font", "detail": "Vernon Adams and contributors. SIL Open Font License 1.1.", "url": "https://github.com/googlefonts/nunito" }
+  ]
 }

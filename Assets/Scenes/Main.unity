@@ -699,7 +699,7 @@ MonoBehaviour:
   frontCamera: {fileID: 1640492049}
   pose: {fileID: 1640492052}
   thickness: 0.018
-  graceSeconds: 0.4
+  graceSeconds: 0.8
   ringSize: 0.16
 --- !u!114 &1640492061
 MonoBehaviour:

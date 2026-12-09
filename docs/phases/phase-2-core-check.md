@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | Shoulder tilt | 11, 12 | Angle of shoulder line from horizontal |
 | Hip tilt | 23, 24 | Angle of hip line from horizontal |
-| Head forward | 7/8, 11/12 (side) | Ear's horizontal distance in front of shoulder ÷ torso length |
+| Head forward | 7/8, 11/12 (side) | Angle of the shoulder-to-ear line from vertical, forward positive (degrees) |
 | Knee alignment | 23-25-27, 24-26-28 | Angle at each knee |
 | Foot angle (walking) | 29/30 → 31/32 | Each foot's angle to walking direction, averaged over steps |
 

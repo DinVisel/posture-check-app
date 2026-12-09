@@ -65,12 +65,14 @@ namespace PostureCheck
         Button m_UseButton;
         Outcome m_Choice;
         bool m_LoaderStartedHere;
+        Camera m_SceneCamera; // on until the AR camera takes over, so something always draws the UI
         Material m_SurfaceMaterial;
         readonly List<ARRaycastHit> m_Hits = new();
 
         /// <summary>Runs the whole scan; finishes when the parent confirms or skips, or when AR is unavailable.</summary>
-        public IEnumerator Run()
+        public IEnumerator Run(Camera sceneCamera = null)
         {
+            m_SceneCamera = sceneCamera;
             Running = true;
             Result = new FloorResult { outcome = Outcome.None, secondsToFindFloor = -1f };
             Ui.EnsureEventSystem();
@@ -80,6 +82,8 @@ namespace PostureCheck
             yield return StartAr();
             if (m_ArRoot == null || !SessionStarted())
             {
+                Debug.LogWarning($"FloorScanner: AR did not start (loader {(m_ArRoot != null ? "ok" : "missing")}, session {ARSession.state}).");
+                if (m_SceneCamera != null) m_SceneCamera.enabled = true; // show the message on the normal camera
                 yield return Unavailable();
                 yield break;
             }
@@ -308,6 +312,7 @@ namespace PostureCheck
             m_Star.gameObject.SetActive(false);
 
             m_ArRoot.SetActive(true);
+            if (m_SceneCamera != null) m_SceneCamera.enabled = false; // the AR camera renders from now on
         }
 
         static void ConfigurePoseDriver(TrackedPoseDriver driver)
@@ -386,7 +391,8 @@ namespace PostureCheck
         void BuildUi()
         {
             m_Canvas = Ui.Canvas("ScanCanvas", transform, 20);
-            var root = m_Canvas.transform;
+            var screen = m_Canvas.transform;
+            var root = Ui.SafeArea(screen); // banner and buttons clear of the notch and home indicator
 
             // Status banner (scan-status-banner): see-through navy card; its edge turns teal when a spot
             // is found and orange on a warning.
@@ -398,7 +404,8 @@ namespace PostureCheck
             m_Hint.font = Ui.HeavyFont;
 
             // Aiming ring in the centre: the spot under it is the one that gets chosen.
-            Ui.Panel(root, "Reticle", new Vector2(0.5f, 0.5f), new Vector2(24, 24), Ui.Theme.Teal300, rounded: true);
+            // On the full screen (not the safe area): it marks the exact screen centre the floor is aimed at.
+            Ui.Panel(screen, "Reticle", new Vector2(0.5f, 0.5f), new Vector2(24, 24), Ui.Theme.Teal300, rounded: true);
 
             var skip = Ui.Button(root, "Skip", L("scan.skip"), new Vector2(0.25f, 0.08f), new Vector2(400, 140), Ui.ButtonStyle.Ghost);
             skip.onClick.AddListener(() => m_Choice = Outcome.Skipped);

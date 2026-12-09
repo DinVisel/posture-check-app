@@ -5,7 +5,7 @@ namespace PostureCheck
     /// <summary>
     /// Turns the check's measurements into the parent's result (step 3.1, plan section 6):
     /// the five signs (knees and feet each count once for both sides), which of them are past their
-    /// placeholder thresholds, and which could not be measured.
+    /// thresholds in config.json, and which could not be measured.
     /// <list type="bullet">
     /// <item>1+ signs flagged → <see cref="Outcome.SignsFound"/>: suggest a check-up, list the signs in plain words.</item>
     /// <item>0 flagged, everything measured → <see cref="Outcome.LooksGood"/>: next check in 3 months.</item>
@@ -42,13 +42,15 @@ namespace PostureCheck
             public readonly List<Finding> findings = new();
             /// <summary>Signs with no value at all (every side "could not measure").</summary>
             public readonly List<Sign> notMeasured = new();
+            /// <summary>Signs left out on purpose (the grown-up chose to finish early); they do not make the result incomplete.</summary>
+            public readonly List<Sign> notChecked = new();
 
             /// <summary>Line id of the headline: "result.good", "result.signs" or "result.incomplete".</summary>
             public string HeadlineLine => outcome switch
             {
                 Outcome.SignsFound => "result.signs",
                 Outcome.Incomplete => "result.incomplete",
-                _ => "result.good",
+                _ => notChecked.Count > 0 ? "result.goodPartial" : "result.good",
             };
         }
 
@@ -64,8 +66,12 @@ namespace PostureCheck
             _ => new[] { MeasureKind.FootLeft, MeasureKind.FootRight },
         };
 
-        /// <summary>Missing entries count as "could not measure".</summary>
-        public static CheckResult Evaluate(IReadOnlyDictionary<MeasureKind, MeasureValue> values, AppConfig.ThresholdSettings t)
+        /// <summary>
+        /// Missing entries count as "could not measure", except signs in <paramref name="notChecked"/> (left out on
+        /// purpose), which are listed apart and do not make the result incomplete.
+        /// </summary>
+        public static CheckResult Evaluate(IReadOnlyDictionary<MeasureKind, MeasureValue> values, AppConfig.ThresholdSettings t,
+                                           ICollection<Sign> notChecked = null)
         {
             var result = new CheckResult();
             foreach (var sign in Signs)
@@ -86,7 +92,7 @@ namespace PostureCheck
                         worstExcess = excess;
                     }
                 }
-                if (!anyMeasured) result.notMeasured.Add(sign);
+                if (!anyMeasured) (notChecked != null && notChecked.Contains(sign) ? result.notChecked : result.notMeasured).Add(sign);
                 if (worst != null) result.findings.Add(new Finding(sign, LineFor(sign, worst.Value, values[worst.Value].value, t)));
             }
 

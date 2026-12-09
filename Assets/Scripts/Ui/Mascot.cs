@@ -55,7 +55,7 @@ namespace PostureCheck
         void Awake()
         {
             m_Canvas = Ui.Canvas("MascotCanvas", transform, 30);
-            var root = m_Canvas.transform;
+            var root = Ui.SafeArea(m_Canvas.transform); // below the notch / Dynamic Island
 
             var assets = AppConfig.Current.assets;
             m_Idle = AppConfig.LoadContentImage(assets.mascotIdle);

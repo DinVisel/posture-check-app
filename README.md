@@ -6,6 +6,7 @@ A mobile AR app that checks a child's posture. The parent scans the floor with t
 
 - [Implementation plan](docs/implementation-plan.md)
 - [Phases and status](docs/phases/README.md)
+- [Sources and credits](docs/sources.md)
 
 ## Stack
 

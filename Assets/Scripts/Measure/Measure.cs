@@ -45,7 +45,7 @@ namespace PostureCheck
 
         public LiveTilt Shoulders { get; } = new();
         public LiveTilt Hips { get; } = new();
-        /// <summary>Live head-forward ratio (side view only); out of range when the head is too far forward.</summary>
+        /// <summary>Live head-forward angle in degrees (side view only); out of range when the head is too far forward.</summary>
         public LiveTilt Head { get; } = new();
 
         /// <summary>
@@ -166,7 +166,7 @@ namespace PostureCheck
             Hips.Update(Raw[(int)MeasureKind.HipTilt], dt, t.smoothingSeconds, t.hipTiltDeg, t.hipTiltMarginDeg);
             // Only forward counts: a head held back is not what this flags.
             float head = Raw[(int)MeasureKind.HeadForward];
-            Head.Update(float.IsNaN(head) ? head : Mathf.Max(head, 0f), dt, t.smoothingSeconds, t.headForwardMax, t.headForwardMargin);
+            Head.Update(float.IsNaN(head) ? head : Mathf.Max(head, 0f), dt, t.smoothingSeconds, t.headForwardMaxDeg, t.headForwardMarginDeg);
 
             // Side on, the shoulder and hip lines shrink to a point and their angles are noise.
             overlay.ShoulderOutOfRange = !SideView && Shoulders.OutOfRange;
@@ -263,20 +263,22 @@ namespace PostureCheck
         }
 
         /// <summary>
-        /// Side view: the near ear's distance in front of the near shoulder along true horizontal, divided by
-        /// the shoulder-hip distance. "In front" is the way the nose points.
+        /// Side view: the angle of the near shoulder → near ear line from true vertical, in degrees; 0 = ear straight
+        /// above the shoulder, positive = ear in front ("in front" is the way the nose points). It is 90° minus a
+        /// craniovertebral-style angle, but measured from the shoulder (BlazePose has no C7 point).
         /// </summary>
         float HeadForward(float minVis)
         {
-            if (!Visible(NearEar, minVis) || !Visible(NearShoulder, minVis) || !Visible(m_NearHip, minVis) ||
-                !Visible(BodyPoint.Nose, minVis)) return float.NaN;
+            if (!Visible(NearEar, minVis) || !Visible(NearShoulder, minVis) || !Visible(BodyPoint.Nose, minVis))
+                return float.NaN;
             var horizontal = new Vector2(-m_Down.y, m_Down.x);
             Vector2 ear = S(NearEar), shoulder = S(NearShoulder);
             float facing = Vector2.Dot(S(BodyPoint.Nose) - ear, horizontal);
             if (Mathf.Abs(facing) < 1f) return float.NaN;
-            float torso = Vector2.Distance(shoulder, S(m_NearHip));
-            if (torso < 1f) return float.NaN;
-            return Vector2.Dot(ear - shoulder, horizontal) * Mathf.Sign(facing) / torso;
+            Vector2 v = ear - shoulder;
+            float up = Vector2.Dot(v, -m_Down);
+            if (up < 1f) return float.NaN; // ear not above the shoulder: a bad pose estimate, not a posture
+            return Mathf.Atan2(Vector2.Dot(v, horizontal) * Mathf.Sign(facing), up) * Mathf.Rad2Deg;
         }
 
         /// <summary>Screen distance from mid-shoulders to mid-hips; 0 if not visible.</summary>

@@ -94,6 +94,23 @@ namespace PostureCheck
                     Dot(snap.nearHip, Color.white);
                     break;
                 }
+                case PositionSnapshot.Kind.Walk:
+                {
+                    // Legs, and each foot from heel to toes (the foot angle).
+                    var feet = Flag(ResultLogic.Sign.Feet) ? bad : ok;
+                    foreach (var side in new[] { 0, 1 })
+                    {
+                        var hip = side == 0 ? BodyPoint.LeftHip : BodyPoint.RightHip;
+                        var kn = side == 0 ? BodyPoint.LeftKnee : BodyPoint.RightKnee;
+                        var an = side == 0 ? BodyPoint.LeftAnkle : BodyPoint.RightAnkle;
+                        var heel = side == 0 ? BodyPoint.LeftHeel : BodyPoint.RightHeel;
+                        var toe = side == 0 ? BodyPoint.LeftFootIndex : BodyPoint.RightFootIndex;
+                        Seg(hip, kn, guide); Seg(kn, an, guide);
+                        Seg(heel, toe, feet);
+                        Dot(heel, Color.white); Dot(toe, Color.white);
+                    }
+                    break;
+                }
                 default:
                 {
                     var c = snap.held ? ok : new Color(0.75f, 0.78f, 0.84f);

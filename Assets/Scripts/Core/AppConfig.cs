@@ -49,7 +49,7 @@ namespace PostureCheck
             /// <summary>Key of the mascot's line in "lines".</summary>
             public string line = "";
             public float holdSeconds = 3f;
-            public float toleranceDeg = 25f;
+            public float toleranceDeg = 35f;
             /// <summary>Seconds in view before the pose is skipped.</summary>
             public float timeoutSeconds = 20f;
             public PoseTarget[] targets = Array.Empty<PoseTarget>();
@@ -129,18 +129,18 @@ namespace PostureCheck
         [Serializable]
         public class ThresholdSettings
         {
-            public float shoulderTiltDeg = 3f;
+            public float shoulderTiltDeg = 5f;
             public float shoulderTiltMarginDeg = 0.5f;
-            public float hipTiltDeg = 3f;
+            public float hipTiltDeg = 5f;
             public float hipTiltMarginDeg = 0.5f;
             /// <summary>Knee bend range in the front view (positive = knock-knee, negative = bow-leg); outside it is flagged.</summary>
-            public float kneeMinDeg = -8f;
-            public float kneeMaxDeg = 8f;
-            /// <summary>Head forward (ear in front of shoulder ÷ torso length) above this is flagged.</summary>
-            public float headForwardMax = 0.15f;
-            public float headForwardMargin = 0.02f;
+            public float kneeMinDeg = 0f;
+            public float kneeMaxDeg = 12f;
+            /// <summary>Head forward (shoulder-to-ear line from vertical, degrees, positive = forward) above this is flagged.</summary>
+            public float headForwardMaxDeg = 20f;
+            public float headForwardMarginDeg = 2f;
             /// <summary>Foot angle to the walking direction (positive = toes out); outside this range is flagged.</summary>
-            public float footAngleMinDeg = -5f;
+            public float footAngleMinDeg = 0f;
             public float footAngleMaxDeg = 20f;
             public float smoothingSeconds = 0.5f;
             public float minVisibility = 0.6f;
@@ -224,6 +224,43 @@ namespace PostureCheck
         }
 
         /// <summary>The next-check reminder (a local notification the parent can ask for on the result screen).</summary>
+        /// <summary>The "keep going?" question before the poses and walk, answered by holding a hand over a button.</summary>
+        [Serializable]
+        public class ChoiceSettings
+        {
+            /// <summary>Seconds a hand must stay over a button to pick it.</summary>
+            public float dwellSeconds = 1.5f;
+            /// <summary>Button centres from the screen's left and right edges (fraction of width).</summary>
+            public float buttonX = 0.17f;
+            /// <summary>Button centres from the bottom (fraction of height): about shoulder height of a child in view.</summary>
+            public float buttonY = 0.6f;
+        }
+
+        /// <summary>A "learn more" sheet for one sign on the parent result screen.</summary>
+        [Serializable]
+        public class InfoEntry
+        {
+            /// <summary>The sign it is about: ShoulderTilt, HipTilt, Knees, HeadForward or Feet.</summary>
+            public string sign = "";
+            public string title = "";
+            public string what = "";
+            public string common = "";
+            public string[] causes = Array.Empty<string>();
+            public string[] effects = Array.Empty<string>();
+            public string doctor = "";
+            public SourceEntry[] sources = Array.Empty<SourceEntry>();
+        }
+
+        /// <summary>One cited source: a paper, model, library or document the app is built on.</summary>
+        [Serializable]
+        public class SourceEntry
+        {
+            public string title = "";
+            /// <summary>Authors, venue and year, and what the app uses it for.</summary>
+            public string detail = "";
+            public string url = "";
+        }
+
         [Serializable]
         public class ReminderSettings
         {
@@ -246,6 +283,11 @@ namespace PostureCheck
         public CameraSettings camera = new();
         public VoiceSettings voice = new();
         public ReminderSettings reminder = new();
+        public ChoiceSettings choice = new();
+        /// <summary>Learn-more sheets, one per sign.</summary>
+        public InfoEntry[] info = Array.Empty<InfoEntry>();
+        /// <summary>Citations shown on the Sources screen.</summary>
+        public SourceEntry[] sources = Array.Empty<SourceEntry>();
 
         // JsonUtility cannot read a dictionary, so "lines" is parsed separately.
         [NonSerialized] Dictionary<string, string> m_Lines = new();
@@ -285,6 +327,7 @@ namespace PostureCheck
             ["poses.hold"] = "Hold it...",
             ["poses.great"] = "Great pose!",
             ["poses.next"] = "Let's try the next one.",
+            ["step.skip"] = "Skip step",
             ["poses.almost"] = "Almost! Keep holding!",
             ["walk.toStart"] = "Go back to the circle!",
             ["walk.towardMe"] = "Walk to me on the stones!",
@@ -301,7 +344,7 @@ namespace PostureCheck
             ["results.FootRight"] = "Right foot angle",
             ["results.poses"] = "Poses held",
             ["results.flag"] = "(outside range)",
-            ["results.note"] = "Placeholder limits, not clinically checked. This is not a diagnosis.",
+            ["results.note"] = "Limits from studies of healthy children (see Sources), not checked by a clinician. This is not a diagnosis.",
             ["badge.title"] = "You did it!",
             ["badge.name"] = "Super Stander badge",
             ["badge.say"] = "You earned a badge! Now show it to your grown-up.",
@@ -325,8 +368,78 @@ namespace PostureCheck
             ["reminder.text"] = "It has been {months} months. {mascot} is ready for another check.",
             ["reminder.channel"] = "Check reminders",
             ["reminder.channelInfo"] = "A reminder when the next posture check is due.",
+            ["choice.say"] = "Great standing! Want to do some moves and walking too? Hold your hand on a button.",
+            ["choice.title"] = "Standing check done!",
+            ["choice.question"] = "Go on to the moves and walking?",
+            ["choice.hint"] = "Hold a hand over a button, or tap it.",
+            ["choice.yes"] = "Keep going",
+            ["choice.no"] = "Finish",
+            ["choice.finished"] = "All done! Great job!",
+            ["poses.stepBack"] = "Take a step back so I can see your hands!",
+            ["walk.toStartNoCircle"] = "Go back to where you started!",
+            ["walk.backNoCircle"] = "Now walk back to where you started!",
+            ["result.goodPartial"] = "Looks good for what we checked.",
+            ["result.notCheckedLabel"] = "Not checked (finished early):",
+            ["snap.walk"] = "Walking",
+            ["detail.title"] = "What we measured here",
+            ["detail.ok"] = "In the expected range",
+            ["detail.flag"] = "Outside the expected range",
+            ["detail.notMeasured"] = "Could not measure",
+            ["range.within"] = "Expected: within ±{max} either way",
+            ["range.between"] = "Expected: {min} to {max}",
+            ["range.below"] = "Expected: up to {max} forward",
+            ["about.ShoulderTilt"] = "How level the shoulders are, seen from the front. 0° is level; + means the left shoulder is higher.",
+            ["about.HipTilt"] = "How level the hips are, seen from the front. 0° is level; + means the left hip is higher.",
+            ["about.KneeLeft"] = "How much the left leg bends at the knee, seen from the front. + means the knee leans in (knock-knee), − means it bows out.",
+            ["about.KneeRight"] = "How much the right leg bends at the knee, seen from the front. + means the knee leans in (knock-knee), − means it bows out.",
+            ["about.HeadForward"] = "How far the head sits forward of the shoulder, seen from the side. 0° means the ear is straight above the shoulder.",
+            ["about.FootLeft"] = "Which way the left foot points while walking. + means toes out, − means toes in.",
+            ["about.FootRight"] = "Which way the right foot points while walking. + means toes out, − means toes in.",
+            ["basis.ShoulderTilt"] = "Limit from healthy children aged 6–10 (Souza et al. 2022). See Sources.",
+            ["basis.HipTilt"] = "Limit from healthy children aged 6–10 (Souza et al. 2022). See Sources.",
+            ["basis.KneeLeft"] = "Limit from healthy children aged 2–11 (Heath & Staheli 1993). See Sources.",
+            ["basis.KneeRight"] = "Limit from healthy children aged 2–11 (Heath & Staheli 1993). See Sources.",
+            ["basis.HeadForward"] = "Placeholder limit, not taken from a study yet.",
+            ["basis.FootLeft"] = "Limit from children and adults (Staheli 1983). See Sources.",
+            ["basis.FootRight"] = "Limit from children and adults (Staheli 1983). See Sources.",
+            ["detail.pose.held"] = "Held for {hold} seconds (after {seconds} seconds of trying).",
+            ["detail.pose.notHeld"] = "Not held within the time limit ({timeout} seconds).",
+            ["detail.pose.about"] = "Guided poses show balance and how the arms and legs move. They are not compared with health limits.",
+            ["detail.pose.limbs"] = "Arm and leg angles when the picture was taken (0° = hanging down, 90° = straight out, 180° = straight up):",
+            ["detail.pose.limb"] = "{name}: {angle} (aim {target} ± {tol})",
+            ["detail.pose.limbOk"] = "matches",
+            ["detail.pose.limbOff"] = "off",
+            ["detail.pose.limbHidden"] = "not seen",
+            ["segname.leftUpperArm"] = "Left upper arm",
+            ["segname.leftForearm"] = "Left forearm",
+            ["segname.rightUpperArm"] = "Right upper arm",
+            ["segname.rightForearm"] = "Right forearm",
+            ["segname.leftThigh"] = "Left thigh",
+            ["segname.leftShin"] = "Left shin",
+            ["segname.rightThigh"] = "Right thigh",
+            ["segname.rightShin"] = "Right shin",
+            ["info.learnLabel"] = "Learn about each sign",
+            ["info.learnHint"] = "Tap one to see what it is, what can cause it and when to see a doctor.",
+            ["info.noticed"] = "noticed",
+            ["info.learnMore"] = "Learn more",
+            ["info.section.what"] = "What it is",
+            ["info.section.common"] = "How common is it?",
+            ["info.section.causes"] = "What can cause it",
+            ["info.section.effects"] = "What it can lead to",
+            ["info.section.doctor"] = "When to see a doctor",
+            ["info.section.sources"] = "Sources",
+            ["info.disclaimer"] = "General information from the sources above, not advice about your child. This app does not diagnose; talk to a doctor if you are worried.",
+            ["info.figureHint.ShoulderTilt"] = "The shoulder line tilts; it turns orange past the app's limit.",
+            ["info.figureHint.HipTilt"] = "The hip line tilts; it turns orange past the app's limit.",
+            ["info.figureHint.Knees"] = "Knees bowing out, straight, then leaning in (knock knees).",
+            ["info.figureHint.HeadForward"] = "Seen from the side: the head moves forward of the shoulder.",
+            ["info.figureHint.Feet"] = "Seen from above, walking up: feet turning out, then in.",
+            ["sources.button"] = "Sources",
+            ["sources.title"] = "Sources and credits",
+            ["sources.intro"] = "The methods, models and tools this app is built on. Tap a source to open it.",
+            ["sources.limitsNote"] = "Shoulder, hip, knee and foot limits come from the studies of healthy children listed above (Flag limits). The head-forward limit is still a placeholder. The limits have not been checked by a clinician, and the phone measures less precisely than the methods in these studies. This is not a diagnosis.",
             ["result.positions"] = "Positions",
-            ["result.positionsHint"] = "Tap a picture to see it bigger. Orange lines show what we noticed.",
+            ["result.positionsHint"] = "Tap a picture to see it bigger, with what we measured there. Orange lines show what we noticed.",
             ["snap.front"] = "Standing, front",
             ["snap.side"] = "Standing, side",
             ["snap.held"] = "held",

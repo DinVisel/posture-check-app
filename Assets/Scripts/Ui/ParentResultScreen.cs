@@ -49,11 +49,12 @@ namespace PostureCheck
             var canvas = Ui.Canvas("ParentResultCanvas", host.transform, 25);
             var root = canvas.transform;
             Ui.Panel(root, "Background", new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), Ui.Theme.Surface);
+            var safe = Ui.SafeArea(root); // the title stays below the Dynamic Island, the buttons above the home bar
 
             var flagged = new HashSet<ResultLogic.Sign>();
             foreach (var f in result.findings) flagged.Add(f.sign);
 
-            var content = BuildScroll(root);
+            var content = BuildScroll(safe);
             float y = 70f; // distance from the top of the content
 
             var title = Add(content, Ui.Text(content, "Title", Vector2.zero, new Vector2(ContentWidth, 110), 70), ref y, 110f);
@@ -95,8 +96,17 @@ namespace PostureCheck
                 foreach (var s in result.notMeasured) sb.Append("•  ").Append(L("signName." + s)).Append('\n');
                 AddBody(content, sb.ToString().TrimEnd(), ref y);
             }
+            if (result.notChecked.Count > 0)
+            {
+                AddLabel(content, L("result.notCheckedLabel"), ref y);
+                var sb = new StringBuilder();
+                foreach (var s in result.notChecked) sb.Append("•  ").Append(L("signName." + s)).Append('\n');
+                AddBody(content, sb.ToString().TrimEnd(), ref y);
+            }
             if (result.findings.Count == 0 && result.notMeasured.Count == 0)
                 AddBody(content, L("result.goodDetail"), ref y);
+
+            AddLearnMore(content, flagged, ref y);
 
             if (cfg.reminder.enabled)
             {
@@ -128,7 +138,7 @@ namespace PostureCheck
                         if (i + 1 >= snapshots.Count) x = 0f; // a last single card sits in the middle
                         var cardGo = BuildCard(content, snapshots[at], flagged, x, y);
                         var holder = viewer.transform;
-                        cardGo.onClick.AddListener(() => OpenViewer(holder, snapshots, at, flagged));
+                        cardGo.onClick.AddListener(() => OpenViewer(holder, snapshots, at, flagged, values));
                     }
                     y += CardImageHeight + CardCaption + 24f;
                 }
@@ -150,12 +160,19 @@ namespace PostureCheck
             FitText(limits, 22, 30);
             y += Gap;
 
+            // Where the methods come from: opens the Sources sheet over the whole screen.
+            var sources = SourcesScreen.AddButton(content, root, Vector2.zero, new Vector2(360, 110));
+            Place((RectTransform)sources.transform, ref y, 110f);
+            y += Gap;
+
             content.sizeDelta = new Vector2(Width, y);
 
-            // Fixed bottom bar.
-            var bar = Ui.Panel(root, "BottomBar", new Vector2(0.5f, 0f), new Vector2(4000, BottomBar), Color.white);
+            // Fixed bottom bar, on the safe area; its white continues down behind the home indicator.
+            var bar = Ui.Panel(safe, "BottomBar", new Vector2(0.5f, 0f), new Vector2(4000, BottomBar), Color.white);
             bar.rectTransform.pivot = new Vector2(0.5f, 0f);
             bar.raycastTarget = true;
+            var under = Ui.Panel(bar.rectTransform, "BelowSafeArea", new Vector2(0.5f, 0f), new Vector2(4000, 1000), Color.white);
+            under.rectTransform.pivot = new Vector2(0.5f, 1f);
             var line = Ui.Panel(bar.rectTransform, "TopLine", new Vector2(0.5f, 1f), new Vector2(4000, 3f), Ui.Theme.Slate200);
             line.rectTransform.pivot = new Vector2(0.5f, 1f);
             var details = BuildDetails(root, values, poses);
@@ -296,6 +313,54 @@ namespace PostureCheck
             return t;
         }
 
+        /// <summary>
+        /// "Learn about each sign": one row per sign (the ones noticed first, marked orange) that opens its
+        /// <see cref="InfoSheet"/> with an animation, causes, effects and when to see a doctor.
+        /// </summary>
+        static void AddLearnMore(RectTransform content, ICollection<ResultLogic.Sign> flagged, ref float y)
+        {
+            var signs = new List<ResultLogic.Sign>();
+            foreach (var s in ResultLogic.Signs) if (flagged.Contains(s) && InfoSheet.Find(s) != null) signs.Add(s);
+            foreach (var s in ResultLogic.Signs) if (!flagged.Contains(s) && InfoSheet.Find(s) != null) signs.Add(s);
+            if (signs.Count == 0) return;
+
+            AddLabel(content, L("info.learnLabel"), ref y);
+            var hint = AddBody(content, L("info.learnHint"), ref y, 36);
+            hint.color = Ui.Theme.Slate500;
+            y += 6f;
+            const float rowH = 130f;
+            foreach (var sign in signs)
+            {
+                bool noticed = flagged.Contains(sign);
+                var fill = Ui.Card(content, "Learn" + sign, Vector2.zero, new Vector2(ContentWidth, rowH),
+                                   noticed ? Ui.Theme.Orange50 : Color.white, noticed ? Ui.Theme.Orange300 : Ui.Theme.Slate200,
+                                   Border, 14f * Ui.DesignScale);
+                var row = (RectTransform)fill.transform.parent;
+                Place(row, ref y, rowH);
+                y += 16f;
+                var name = Ui.Text(row, "Name", new Vector2(0.5f, 0.5f), new Vector2(ContentWidth - 80f, rowH), 44);
+                name.alignment = TextAnchor.MiddleLeft;
+                name.font = Ui.HeavyFont;
+                name.color = Ui.Theme.Navy900;
+                name.supportRichText = true;
+                string tag = noticed ? $"   <color=#{ColorUtility.ToHtmlStringRGB(Ui.Theme.Orange600)}><size=32>{L("info.noticed")}</size></color>" : "";
+                name.text = InfoSheet.Find(sign).title + tag;
+                var arrow = Ui.Text(row, "Arrow", new Vector2(1f, 0.5f), new Vector2(80f, rowH), 64);
+                arrow.rectTransform.anchoredPosition = new Vector2(-50f, 0f);
+                arrow.font = Ui.HeavyFont;
+                arrow.color = Ui.Theme.Teal600;
+                arrow.text = "›";
+
+                var img = row.GetComponent<Image>();
+                img.raycastTarget = true;
+                var button = row.gameObject.AddComponent<Button>();
+                button.targetGraphic = img;
+                var s = sign;
+                button.onClick.AddListener(() => InfoSheet.Open(row, s));
+            }
+            y += Gap;
+        }
+
         /// <summary>Height a text needs at a fixed size and width (reference pixels).</summary>
         static float TextHeight(string text, int size, float width, bool heavy, float lineSpacing = 1f)
         {
@@ -352,39 +417,53 @@ namespace PostureCheck
             return button;
         }
 
-        /// <summary>Full-screen picture with previous / next and close; tap the picture to close.</summary>
+        /// <summary>
+        /// Full-screen view of one position: the picture on top, and under it what was measured in that position
+        /// (values, expected ranges, what they mean; for poses, how each limb compared). Previous / next and close.
+        /// </summary>
         static void OpenViewer(Transform holder, IReadOnlyList<PositionSnapshot> snapshots, int index,
-                               ICollection<ResultLogic.Sign> flagged)
+                               ICollection<ResultLogic.Sign> flagged, IReadOnlyDictionary<MeasureKind, MeasureValue> values)
         {
             for (int i = holder.childCount - 1; i >= 0; i--) Object.Destroy(holder.GetChild(i).gameObject);
             var cfg = AppConfig.Current;
             var snap = snapshots[index];
 
-            // Fills the screen whatever its height: buttons and caption along the bottom, the picture above.
+            // Fills the screen whatever its height: buttons along the bottom, details above them, the picture on top.
             var back = Ui.Panel(holder, "Viewer", new Vector2(0.5f, 0.5f), Vector2.zero, cfg.BackgroundColor);
-            back.raycastTarget = true;
+            back.raycastTarget = true; // blocks taps on the screen behind
             var br = back.rectTransform;
             br.anchorMin = Vector2.zero;
             br.anchorMax = Vector2.one;
             br.offsetMin = br.offsetMax = Vector2.zero;
-            var closeAll = back.gameObject.AddComponent<Button>();
-            closeAll.transition = Selectable.Transition.None;
             var go = back.gameObject;
-            closeAll.onClick.AddListener(() => Object.Destroy(go));
+            br = Ui.SafeArea(br); // the background fills the screen; picture and buttons stay in the safe area
 
             var canvasRect = ((RectTransform)holder.GetComponentInParent<Canvas>().transform).rect;
-            const float bottom = 300f, top = 110f;
-            float maxH = Mathf.Max(400f, canvasRect.height - bottom - top);
-            var picSize = new Vector2(1000f, Mathf.Min(1500f, maxH));
-            var pic = SnapshotView.Build(br, snap, picSize, flagged);
-            pic.anchorMin = pic.anchorMax = new Vector2(0.5f, 0f);
-            pic.pivot = new Vector2(0.5f, 0f);
-            pic.anchoredPosition = new Vector2(0f, bottom + (maxH - picSize.y) * 0.5f);
+            float safeHeight = canvasRect.height * (Screen.height > 0 ? Screen.safeArea.height / Screen.height : 1f);
+            const float bottom = 230f, top = 30f, captionH = 90f, gap = 20f;
+            float avail = Mathf.Max(900f, safeHeight - bottom - top);
+            float picH = Mathf.Clamp(avail * 0.46f, 400f, 1100f);
+            float detailsH = avail - picH - captionH - 2f * gap;
 
-            var cap = Ui.Text(br, "Caption", new Vector2(0.5f, 0f), new Vector2(1000, 90), 50);
-            cap.rectTransform.anchoredPosition = new Vector2(0f, 240f);
+            var pic = SnapshotView.Build(br, snap, new Vector2(Mathf.Min(1000f, picH * 0.8f), picH), flagged);
+            pic.anchorMin = pic.anchorMax = new Vector2(0.5f, 1f);
+            pic.pivot = new Vector2(0.5f, 1f);
+            pic.anchoredPosition = new Vector2(0f, -top);
+
+            var cap = Ui.Text(br, "Caption", new Vector2(0.5f, 1f), new Vector2(1000, captionH), 50);
+            cap.rectTransform.pivot = new Vector2(0.5f, 1f);
+            cap.rectTransform.anchoredPosition = new Vector2(0f, -(top + picH + gap * 0.5f));
             cap.font = Ui.HeavyFont;
             cap.text = snap.caption;
+
+            // White sheet with the details, scrolling if they do not fit.
+            var sheetFill = Ui.Card(br, "Details", new Vector2(0.5f, 0f), new Vector2(1020f, detailsH), Color.white, Ui.Theme.Slate200,
+                                    Border, CardRadius);
+            var sheet = (RectTransform)sheetFill.transform.parent;
+            sheet.pivot = new Vector2(0.5f, 0f);
+            sheet.anchoredPosition = new Vector2(0f, bottom + gap * 0.5f);
+            var list = Ui.VerticalList(sheet, 20f, 20f, 940f, spacing: 18f);
+            MeasureDetails.Build(list, snap, values);
 
             if (snapshots.Count > 1)
             {
@@ -392,10 +471,10 @@ namespace PostureCheck
                 int next = (index + 1) % snapshots.Count;
                 var p = Ui.Button(br, "Previous", "<", new Vector2(0.5f, 0f), new Vector2(150, 150), Ui.ButtonStyle.Ghost);
                 ((RectTransform)p.transform).anchoredPosition = new Vector2(-420f, 110f);
-                p.onClick.AddListener(() => OpenViewer(holder, snapshots, prev, flagged));
+                p.onClick.AddListener(() => OpenViewer(holder, snapshots, prev, flagged, values));
                 var n = Ui.Button(br, "Next", ">", new Vector2(0.5f, 0f), new Vector2(150, 150), Ui.ButtonStyle.Ghost);
                 ((RectTransform)n.transform).anchoredPosition = new Vector2(420f, 110f);
-                n.onClick.AddListener(() => OpenViewer(holder, snapshots, next, flagged));
+                n.onClick.AddListener(() => OpenViewer(holder, snapshots, next, flagged, values));
             }
             var close = Ui.Button(br, "Close", L("result.close"), new Vector2(0.5f, 0f), new Vector2(400, 150));
             ((RectTransform)close.transform).anchoredPosition = new Vector2(0f, 110f);

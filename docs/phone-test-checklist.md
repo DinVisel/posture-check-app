@@ -39,6 +39,7 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 - [ ] Front camera image shows, mirrored like a selfie
 - [ ] Setup hints ("Take one step back", "Move a little left") are spoken once and **not chattered** when you hover at an edge
 - [ ] The circle shows on the floor where the spot was scanned
+- [ ] "Jump onto the circle!" is only said when the circle is on screen; with the floor scan skipped it is never said
 - [ ] "Freeze like a statue!" is spoken; about halfway through standing still, "Almost there, keep still!" is spoken
 - [ ] Moving during the hold: "Oops, tiny wiggle!" is spoken and the hold restarts
 - [ ] The mascot plays the step-in / step-back animations with those hints, and stands (animated) otherwise
@@ -51,9 +52,20 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 - [ ] "Now turn sideways…" is spoken; turning sideways starts the hold
 - [ ] Hold completes or gives up after the time limit (does not hang)
 
+## 5b. Keep going?
+
+- [ ] After the side scan the mascot asks; a card shows "Standing check done!" with **Keep going** (right) and **Finish** (left); "Skip step" is hidden
+- [ ] A dot follows each hand; holding a hand on a button fills its ring in about 1.5 s and picks it
+- [ ] Hanging arms and walking into view do not pick anything; a hand on each button picks nothing
+- [ ] Tapping a button picks it straight away
+- [ ] **Finish**: "All done! Great job!", then the badge; the result lists "Feet when walking" under "Not checked (finished early)" and is not "could not be measured"
+- [ ] **Keep going**: the poses start
+
 ## 6. Guided poses
 
 - [ ] Each pose is named out loud as it starts (airplane, reach up, star)
+- [ ] Copying the outline turns each matching arm/leg line green, then the whole outline green and the ring fills, **standing far enough back to be fully in view** (hands may leave the picture)
+- [ ] With hands outside the picture and the pose not matched for ~3 s: "Take a step back so I can see your hands!"
 - [ ] An unmet pose name repeats after ~9 s of silence
 - [ ] Airplane: the mascot does the airplane animation, and turns into a grey statue while you hold it
 - [ ] "Almost! Keep holding!" halfway through a held pose; "Great pose!" with a chime when held
@@ -63,6 +75,7 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 
 - [ ] Stepping stones show from the circle towards the phone
 - [ ] "Walk to me on the stones!" / "Now walk back to the circle!" are spoken at the right times
+- [ ] With the floor scan skipped (or the circle off screen) it says "where you started" instead of "the circle"
 - [ ] After each measured walk (except the last): "Nice walking! One more time." with a chime
 - [ ] "You walked like a pro!" at the end
 
@@ -77,13 +90,19 @@ One full run of the check on a real phone, in the order the app goes. Tick each 
 - [ ] Nothing is spoken on this screen
 - [ ] Headline matches the check: orange "We noticed a few signs. You may think of seeing a doctor." / teal "Looks good…" / grey "…some parts could not be measured…"
 - [ ] Flagged signs are listed in plain words; missing parts are listed under "Could not measure"
-- [ ] **Position pictures** show for front, side and each pose, cropped around the body and mirrored like the live view
+- [ ] **Position pictures** show for front, side, each pose and walking, cropped around the body and mirrored like the live view
 - [ ] Lines sit on the body (shoulders, hips, legs; ear–shoulder–hip on the side picture); flagged signs are **orange**
 - [ ] A pose that was not held shows a grey outline and "(not held)"
-- [ ] Tapping a picture opens it full screen; "<" and ">" step through; "Close" and tapping the picture close it
+- [ ] Tapping a picture opens it with **details below**: front = shoulders, hips, both knees; side = head; walking = both feet. Each shows the value, in/outside range, the expected range, what it means and where the limit comes from
+- [ ] Tapping a pose picture shows held / not held, the time, and each arm/leg angle against its aim ("matches" / "off" / "not seen")
+- [ ] The details scroll when they do not fit; "<" and ">" step through; "Close" closes
 - [ ] The page scrolls smoothly; nothing is hidden under the bottom buttons
 - [ ] "This is not a diagnosis." shows
 - [ ] "Measured values" opens the numbers; flagged values are orange; "Close" works
+- [ ] "Learn about each sign" lists all five; the noticed ones come first, orange, marked "noticed"
+- [ ] Tapping one slides a sheet up over a dimmed screen; the animation loops (shoulder/hip line tilting and turning orange, knees in and out, head moving forward, feet turning in and out)
+- [ ] The sheet scrolls; sources open in the browser; "×" or tapping the dimmed area slides it down
+- [ ] "Learn more ›" under each value in a picture's details opens the same sheet on top
 
 ## 10. Reminder
 

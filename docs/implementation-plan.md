@@ -138,15 +138,15 @@ Agree file names and whether the mascot is 2D or 3D in week 1, so a new asset is
 
 ## 6. Measurements and result logic
 
-The full app measures five values; the prototype uses only shoulder tilt, live, to colour the line. If any value is past its threshold, the result says "signs found, we suggest a check-up". Thresholds are blanks: fill them from published sources and label them in the app as not clinically checked.
+The full app measures five values; the prototype uses only shoulder tilt, live, to colour the line. If any value is past its threshold, the result says "signs found, we suggest a check-up". Thresholds come from studies of healthy children (mean ± 2 SD; see [sources.md](sources.md#flag-limits)); head forward is still a placeholder. The app labels them as not clinically checked.
 
 | Measure | Frame | Landmarks (BlazePose index) | How it is calculated | Flag when | Prototype |
 | --- | --- | --- | --- | --- | --- |
-| Shoulder tilt | 4, front | shoulders 11, 12 | Angle of the shoulder line from horizontal | over \[\_\_\]° | Yes, live colour only |
-| Hip tilt | 4, front | hips 23, 24 | Angle of the hip line from horizontal | over \[\_\_\]° | No |
-| Head forward | 4, side | ear 7 or 8, shoulder 11 or 12 | Ear's distance in front of the shoulder, divided by torso length | over \[\_\_\] | No |
-| Knee alignment | 4, front | hip, knee, ankle 23-25-27 and 24-26-28 | Angle at each knee | outside \[**\]–\[**\]° | No |
-| Foot angle when walking | 6 | heel 29, 30 and foot tip 31, 32 | Each foot's angle to the walking direction, averaged over steps | over \[\_\_\]° | No |
+| Shoulder tilt | 4, front | shoulders 11, 12 | Angle of the shoulder line from horizontal | over 5° | Yes, live colour only |
+| Hip tilt | 4, front | hips 23, 24 | Angle of the hip line from horizontal | over 5° | No |
+| Head forward | 4, side | ear 7 or 8, shoulder 11 or 12 | Angle of the shoulder-to-ear line from vertical, forward positive | over 20° (placeholder) | No |
+| Knee alignment | 4, front | hip, knee, ankle 23-25-27 and 24-26-28 | Angle at each knee | outside 0–12° | No |
+| Foot angle when walking | 6 | heel 29, 30 and foot tip 31, 32 | Each foot's angle to the walking direction, averaged over steps | outside 0° to +20° | No |
 
 "Horizontal" uses the phone's gravity direction from the motion sensor, so a phone leaning on the shelf does not tilt the measurement.
 
@@ -248,6 +248,8 @@ The demo is the flow from section 2, done live with one teammate as the child.
 | 3 Full app | Result and parent screens with position pictures, reminders, voice; usability test notes |
 
 ## Sources
+
+The full citation list (papers, models, libraries) is in [sources.md](sources.md) and on the app's Sources screen.
 
 - [AR Foundation](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.0/manual/index.html), Unity: plane detection and raycasts
 - [Unity Inference Engine](https://docs.unity3d.com/Packages/com.unity.ai.inference@latest), Unity: running ML models such as BlazePose on the phone
