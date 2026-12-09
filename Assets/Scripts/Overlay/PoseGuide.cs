@@ -19,7 +19,7 @@ namespace PostureCheck
         [Tooltip("Ghost line thickness as a fraction of the screen's short side.")]
         [SerializeField] float thickness = 0.018f;
         [Tooltip("Seconds the pose may be lost before the hold timer starts again.")]
-        [SerializeField] float graceSeconds = 0.4f;
+        [SerializeField] float graceSeconds = 0.8f;
         [Tooltip("Hold ring diameter as a fraction of the screen's short side.")]
         [SerializeField] float ringSize = 0.16f;
 
@@ -49,6 +49,11 @@ namespace PostureCheck
         public float HoldProgress => Current == null ? 0f : Mathf.Clamp01(m_Hold / Mathf.Max(0.1f, Current.holdSeconds));
         /// <summary>True once the pose has been held for its hold time.</summary>
         public bool Held { get; private set; }
+        /// <summary>
+        /// A limb the pose needs reaches outside the camera picture (hands above or beside the frame). The pose is
+        /// still judged from the rest of the limb, but the child may be asked to step back.
+        /// </summary>
+        public bool LimbsOutOfView { get; private set; }
         public string DebugText { get; private set; } = "";
 
         readonly float[] m_Target = new float[SegmentCount];
@@ -71,6 +76,7 @@ namespace PostureCheck
             Held = false;
             Matched = false;
             m_Hold = m_Lost = 0f;
+            LimbsOutOfView = false;
             for (int i = 0; i < SegmentCount; i++) m_Checked[i] = false;
             foreach (var t in p.targets ?? Array.Empty<AppConfig.PoseTarget>())
             {
@@ -84,6 +90,25 @@ namespace PostureCheck
                 if (!m_Checked[s]) m_Target[s] = s >= (int)Segment.LeftThigh ? 3f : 8f;
                 if (!m_Checked[s + 1]) m_Target[s + 1] = m_Target[s];
             }
+        }
+
+        /// <summary>The pose's target limbs as last measured (for the parent's picture details).</summary>
+        public PositionSnapshot.SegmentCheck[] CheckedSegments()
+        {
+            var list = new System.Collections.Generic.List<PositionSnapshot.SegmentCheck>();
+            for (int i = 0; i < SegmentCount; i++)
+            {
+                if (!m_Checked[i]) continue;
+                var name = ((Segment)i).ToString();
+                list.Add(new PositionSnapshot.SegmentCheck
+                {
+                    segment = char.ToLowerInvariant(name[0]) + name.Substring(1),
+                    angle = m_Angle[i],
+                    target = m_Target[i],
+                    ok = m_SegmentOk[i],
+                });
+            }
+            return list.ToArray();
         }
 
         /// <summary>Stops showing the pose.</summary>
@@ -177,28 +202,45 @@ namespace PostureCheck
 
             float minVis = AppConfig.Current.thresholds.minVisibility;
             bool all = true, any = false;
+            LimbsOutOfView = false;
             var sb = PoseDebugView.Shown ? new System.Text.StringBuilder($"Pose {Current.id}:") : null; // debug text only while shown
             for (int i = 0; i < SegmentCount; i++)
             {
                 m_SegmentOk[i] = false;
                 m_Angle[i] = float.NaN;
-                if (!Vis(From[i], minVis) || !Vis(To[i], minVis))
+                // Arms out wide or up reach past the portrait camera picture when the whole body is in view, so the
+                // hands (and for "reach up" the elbows) are often not seen. The model still predicts where they are:
+                // a hidden limb is judged from that prediction, and a hidden forearm or shin whose upper part is seen
+                // is left out rather than failing the pose (it was the reason a pose could never turn green).
+                bool seen = Vis(From[i], minVis) && Vis(To[i], minVis);
+                bool outer = (i & 1) == 1; // forearm or shin
+                if (!seen && m_Checked[i]) LimbsOutOfView = true;
+                if (!seen && outer && m_Checked[i] && m_Checked[i - 1] && !float.IsNaN(m_Angle[i - 1]) && SeenSegment(i - 1, minVis))
                 {
-                    if (m_Checked[i]) { all = false; sb?.Append($" {(Segment)i} hidden"); }
+                    m_SegmentOk[i] = m_SegmentOk[i - 1]; // the limb continues its seen upper part
+                    m_Angle[i] = m_Angle[i - 1];
+                    sb?.Append($" {(Segment)i} hidden (as upper)");
                     continue;
                 }
                 var v = S(To[i]) - S(From[i]);
+                if (v.sqrMagnitude < 1f)
+                {
+                    if (m_Checked[i]) all = false;
+                    continue;
+                }
                 var outward = Outward(i, armOut, legOut);
                 m_Angle[i] = Mathf.Atan2(Vector2.Dot(v, outward), Vector2.Dot(v, down)) * Mathf.Rad2Deg;
                 if (!m_Checked[i]) continue;
                 any = true;
                 m_SegmentOk[i] = Mathf.Abs(Mathf.DeltaAngle(m_Angle[i], m_Target[i])) <= Current.toleranceDeg;
                 all &= m_SegmentOk[i];
-                sb?.Append($" {(Segment)i} {m_Angle[i]:0}/{m_Target[i]:0}{(m_SegmentOk[i] ? " ok" : "")}");
+                sb?.Append($" {(Segment)i} {m_Angle[i]:0}/{m_Target[i]:0}{(m_SegmentOk[i] ? " ok" : "")}{(seen ? "" : " (predicted)")}");
             }
             Matched = any && all;
             DebugText = sb?.ToString() ?? "";
         }
+
+        bool SeenSegment(int i, float minVis) => Vis(From[i], minVis) && Vis(To[i], minVis);
 
         /// <summary>Outward direction for a segment: towards the person's left for left limbs, right for right limbs.</summary>
         static Vector2 Outward(int segment, Vector2 armLeftOut, Vector2 legLeftOut)
@@ -300,7 +342,7 @@ namespace PostureCheck
         }
 
         /// <summary>A white ring; <paramref name="thicknessFraction"/> of the radius.</summary>
-        static Sprite CreateRingSprite(int size, float thicknessFraction)
+        internal static Sprite CreateRingSprite(int size, float thicknessFraction)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "HoldRing" };
             var px = new Color32[size * size];

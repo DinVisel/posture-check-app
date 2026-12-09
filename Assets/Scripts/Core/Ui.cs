@@ -282,8 +282,24 @@ namespace PostureCheck
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.matchWidthOrHeight = 0.5f;
+            // Expand: the canvas is always at least 1080 × 1920 reference pixels, so a layout made for that size is
+            // never cut off. Tall phones (19.5:9) get extra height instead of losing width at the sides.
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             return canvas;
+        }
+
+        /// <summary>
+        /// A child of a full-screen <paramref name="parent"/> (a canvas or a full-screen panel) that keeps out of the
+        /// notch, Dynamic Island and home indicator. Put buttons and text in it; backgrounds stay on the parent.
+        /// </summary>
+        public static RectTransform SafeArea(Transform parent)
+        {
+            var go = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            go.GetComponent<SafeAreaFitter>().Fit();
+            return rt;
         }
 
         /// <summary>Text box anchored to a point of its parent (anchor 0..1), centred on it.</summary>
@@ -369,6 +385,77 @@ namespace PostureCheck
             text.text = label;
             text.color = textColor;
             return button;
+        }
+
+        /// <summary>
+        /// A vertical scroll area filling <paramref name="parent"/> (less <paramref name="top"/> and <paramref name="bottom"/>);
+        /// the returned content stacks its children top to bottom, <paramref name="width"/> wide, and grows to fit them.
+        /// </summary>
+        public static RectTransform VerticalList(RectTransform parent, float top, float bottom, float width, float spacing = 24f)
+        {
+            var view = Panel(parent, "Scroll", new Vector2(0.5f, 0.5f), Vector2.zero, new Color(0f, 0f, 0f, 0f));
+            view.raycastTarget = true; // drag anywhere
+            var vr = view.rectTransform;
+            vr.anchorMin = Vector2.zero;
+            vr.anchorMax = Vector2.one;
+            vr.offsetMin = new Vector2(0f, bottom);
+            vr.offsetMax = new Vector2(0f, -top);
+            view.gameObject.AddComponent<RectMask2D>();
+
+            var content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter))
+                .GetComponent<RectTransform>();
+            content.SetParent(vr, false);
+            content.anchorMin = content.anchorMax = new Vector2(0.5f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(width, 100f);
+            var layout = content.GetComponent<VerticalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.padding = new RectOffset(0, 0, 10, 30);
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = vr;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 40f;
+            return content;
+        }
+
+        /// <summary>A rounded box in a <see cref="VerticalList"/> that stacks its own children (padding in reference pixels).</summary>
+        public static RectTransform ListBox(Transform parent, Color fill, int padX = 30, int padY = 24, float spacing = 8f)
+        {
+            var go = new GameObject("Box", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
+            go.transform.SetParent(parent, false);
+            var bg = go.GetComponent<Image>();
+            bg.color = fill;
+            Round(bg, 16f * DesignScale);
+            var layout = go.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(padX, padX, padY, padY);
+            layout.spacing = spacing;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            return (RectTransform)go.transform;
+        }
+
+        /// <summary>Left-aligned wrapping text for a <see cref="VerticalList"/> or <see cref="ListBox"/>; rich text allowed.</summary>
+        public static Text ListText(Transform parent, string text, int size, Color color, bool heavy = false)
+        {
+            var t = Text(parent, "Text", Vector2.zero, new Vector2(100f, 10f), size);
+            t.alignment = TextAnchor.UpperLeft;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.supportRichText = true;
+            t.color = color;
+            t.text = text;
+            if (heavy) t.font = HeavyFont;
+            return t;
         }
 
         public static void Place(RectTransform rt, Vector2 anchor, Vector2 size)

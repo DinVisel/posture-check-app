@@ -11,7 +11,7 @@ namespace PostureCheck
         KneeLeft,
         /// <summary>Same as <see cref="KneeLeft"/> for the right leg.</summary>
         KneeRight,
-        /// <summary>Side view: how far the ear sits in front of the shoulder (horizontally), divided by torso length. Positive = forward.</summary>
+        /// <summary>Side view: degrees the shoulder-to-ear line leans from vertical; 0 = ear above the shoulder, positive = forward.</summary>
         HeadForward,
         /// <summary>Walking: the left foot's angle to the walking direction on the floor, averaged over steps. Positive = toes out, negative = toes in.</summary>
         FootLeft,
@@ -34,7 +34,7 @@ namespace PostureCheck
         public static MeasureValue Of(float value) => new(true, value);
         public static MeasureValue CouldNotMeasure => new(false, float.NaN);
 
-        /// <summary>True when the value is past its (placeholder) threshold in config.json.</summary>
+        /// <summary>True when the value is past its threshold in config.json (sources in docs/sources.md).</summary>
         public bool IsFlagged(MeasureKind kind, AppConfig.ThresholdSettings t)
         {
             if (!measured) return false;
@@ -44,18 +44,18 @@ namespace PostureCheck
                 case MeasureKind.HipTilt: return System.Math.Abs(value) > t.hipTiltDeg;
                 case MeasureKind.KneeLeft:
                 case MeasureKind.KneeRight: return value < t.kneeMinDeg || value > t.kneeMaxDeg;
-                case MeasureKind.HeadForward: return value > t.headForwardMax;
+                case MeasureKind.HeadForward: return value > t.headForwardMaxDeg;
                 case MeasureKind.FootLeft:
                 case MeasureKind.FootRight: return value < t.footAngleMinDeg || value > t.footAngleMaxDeg;
                 default: return false;
             }
         }
 
-        /// <summary>The value with its unit: degrees, or a ratio of torso length for head forward.</summary>
+        /// <summary>The value with its unit (degrees).</summary>
         public string Format(MeasureKind kind) => !measured ? "could not measure" : Format(kind, value);
 
         public static string Format(MeasureKind kind, float value) =>
-            float.IsNaN(value) ? "-" : kind == MeasureKind.HeadForward ? $"{value:+0.00;-0.00}" : $"{value:+0.0;-0.0}°";
+            float.IsNaN(value) ? "-" : $"{value:+0.0;-0.0}°";
 
         public override string ToString() => measured ? value.ToString("0.00") : "could not measure";
     }

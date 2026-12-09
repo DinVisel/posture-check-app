@@ -14,7 +14,7 @@ public class ResultLogicTests
         hipTiltDeg = 3f,
         kneeMinDeg = -8f,
         kneeMaxDeg = 8f,
-        headForwardMax = 0.15f,
+        headForwardMaxDeg = 20f,
         footAngleMinDeg = -5f,
         footAngleMaxDeg = 20f,
     };
@@ -26,7 +26,7 @@ public class ResultLogicTests
         [MeasureKind.HipTilt] = MeasureValue.Of(-1f),
         [MeasureKind.KneeLeft] = MeasureValue.Of(2f),
         [MeasureKind.KneeRight] = MeasureValue.Of(-2f),
-        [MeasureKind.HeadForward] = MeasureValue.Of(0.05f),
+        [MeasureKind.HeadForward] = MeasureValue.Of(5f),
         [MeasureKind.FootLeft] = MeasureValue.Of(8f),
         [MeasureKind.FootRight] = MeasureValue.Of(10f),
     };
@@ -49,7 +49,7 @@ public class ResultLogicTests
         var v = AllGood();
         v[MeasureKind.ShoulderTilt] = MeasureValue.Of(3f);
         v[MeasureKind.KneeLeft] = MeasureValue.Of(8f);
-        v[MeasureKind.HeadForward] = MeasureValue.Of(0.15f);
+        v[MeasureKind.HeadForward] = MeasureValue.Of(20f);
         Assert.AreEqual(Outcome.LooksGood, Eval(v).outcome);
     }
 
@@ -58,7 +58,7 @@ public class ResultLogicTests
     [TestCase(MeasureKind.HipTilt, -3.2f, Sign.HipTilt, "sign.HipTilt")]
     [TestCase(MeasureKind.KneeLeft, 10f, Sign.Knees, "sign.KneesIn")]
     [TestCase(MeasureKind.KneeRight, -12f, Sign.Knees, "sign.KneesOut")]
-    [TestCase(MeasureKind.HeadForward, 0.2f, Sign.HeadForward, "sign.HeadForward")]
+    [TestCase(MeasureKind.HeadForward, 25f, Sign.HeadForward, "sign.HeadForward")]
     [TestCase(MeasureKind.FootLeft, 25f, Sign.Feet, "sign.FeetOut")]
     [TestCase(MeasureKind.FootRight, -9f, Sign.Feet, "sign.FeetIn")]
     public void OneValueOut_FlagsItsSign(MeasureKind kind, float value, Sign sign, string line)
@@ -77,7 +77,7 @@ public class ResultLogicTests
     public void HeadBackwards_IsNotFlagged()
     {
         var v = AllGood();
-        v[MeasureKind.HeadForward] = MeasureValue.Of(-0.3f);
+        v[MeasureKind.HeadForward] = MeasureValue.Of(-30f);
         Assert.AreEqual(Outcome.LooksGood, Eval(v).outcome);
     }
 
@@ -98,7 +98,7 @@ public class ResultLogicTests
         var v = AllGood();
         v[MeasureKind.FootRight] = MeasureValue.Of(30f);
         v[MeasureKind.ShoulderTilt] = MeasureValue.Of(5f);
-        v[MeasureKind.HeadForward] = MeasureValue.Of(0.3f);
+        v[MeasureKind.HeadForward] = MeasureValue.Of(30f);
         var r = Eval(v);
         CollectionAssert.AreEqual(new[] { Sign.ShoulderTilt, Sign.HeadForward, Sign.Feet },
                                   r.findings.ConvertAll(f => f.sign));
@@ -154,5 +154,31 @@ public class ResultLogicTests
         Assert.AreEqual(Outcome.Incomplete, r.outcome);
         Assert.AreEqual(ResultLogic.Signs.Length, r.notMeasured.Count);
         Assert.AreEqual(Outcome.Incomplete, ResultLogic.Evaluate(null, T()).outcome);
+    }
+
+    [Test]
+    public void FinishedEarly_FeetNotChecked_StillLooksGood()
+    {
+        var v = AllGood();
+        v.Remove(MeasureKind.FootLeft);
+        v.Remove(MeasureKind.FootRight);
+        var r = ResultLogic.Evaluate(v, T(), new[] { Sign.Feet });
+        Assert.AreEqual(Outcome.LooksGood, r.outcome);
+        Assert.IsEmpty(r.notMeasured);
+        CollectionAssert.AreEqual(new[] { Sign.Feet }, r.notChecked);
+        Assert.AreEqual("result.goodPartial", r.HeadlineLine);
+    }
+
+    [Test]
+    public void NotChecked_DoesNotHideOtherMissingValues()
+    {
+        var v = AllGood();
+        v.Remove(MeasureKind.FootLeft);
+        v.Remove(MeasureKind.FootRight);
+        v[MeasureKind.HeadForward] = MeasureValue.CouldNotMeasure;
+        var r = ResultLogic.Evaluate(v, T(), new[] { Sign.Feet });
+        Assert.AreEqual(Outcome.Incomplete, r.outcome);
+        CollectionAssert.AreEqual(new[] { Sign.HeadForward }, r.notMeasured);
+        CollectionAssert.AreEqual(new[] { Sign.Feet }, r.notChecked);
     }
 }

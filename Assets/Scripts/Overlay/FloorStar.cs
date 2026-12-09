@@ -30,6 +30,12 @@ namespace PostureCheck
         public bool Visible { get; private set; }
         /// <summary>True while the child's feet are on the star.</summary>
         public bool FeetOnStar { get; private set; }
+        /// <summary>
+        /// True when the circle is a fixed spot on a scanned floor and its centre is on screen, so the child can be
+        /// asked to go to it. Without a scanned floor the circle just follows the feet, so there is nothing to go to.
+        /// </summary>
+        public bool CanAskToStandOn => Visible && m_CentreOnScreen && flow.Floor.valid;
+        bool m_CentreOnScreen;
         /// <summary>Scanned floor only: the star centre in device coordinates (snapped to the feet).</summary>
         public bool HasSpot => m_HasSpot;
         public Vector3 Spot => m_Spot;
@@ -104,6 +110,9 @@ namespace PostureCheck
             var side = Vector3.Cross(up, away);
             var spot = m_Spot;
             float half = starSize * 0.5f;
+            var centrePx = new Vector2(frame.width * 0.5f - f * spot.x / spot.z, frame.height * 0.5f + f * spot.y / spot.z);
+            var centre = frontCamera.FrameToScreen(centrePx);
+            m_CentreOnScreen = centre.x > 0f && centre.x < Screen.width && centre.y > 0f && centre.y < Screen.height;
             m_Graphic.SetProjected((u, v) =>
             {
                 var p = spot + side * ((u - 0.5f) * 2f * half) + away * ((v - 0.5f) * 2f * half);
@@ -154,6 +163,7 @@ namespace PostureCheck
         void Show(bool show)
         {
             Visible = show;
+            if (!show) m_CentreOnScreen = false;
             if (m_Graphic != null) m_Graphic.enabled = show;
             if (!show) FeetOnStar = false;
         }

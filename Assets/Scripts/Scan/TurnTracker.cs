@@ -127,6 +127,7 @@ namespace PostureCheck
             var root = canvas.transform;
             // scr-turn: navy with a teal-tinted middle.
             Ui.GradientBackground(root, "Background", Ui.Theme.Navy900, Ui.Theme.Hex(0x112A36), Ui.Theme.Navy900);
+            root = Ui.SafeArea(root);
             var text = Ui.Text(root, "Instruction", new Vector2(0.5f, 0.78f), new Vector2(900, 360), 60);
             text.font = Ui.HeavyFont;
             text.text = AppConfig.Current.Line("turn.instruction");

@@ -162,7 +162,11 @@ namespace PostureCheck
 
             if (!HasPath)
             {
-                if (!FeetVisible || !LayOutPath(lAnkle, rAnkle, frame, f)) return;
+                // A scanned floor gives the path from the star, so the stones show at once; without it the path
+                // starts at the feet, which must be in view.
+                bool laidOut = m_Floor.valid ? LayOutPath(default, default, frame, f)
+                             : FeetVisible && LayOutPath(lAnkle, rAnkle, frame, f);
+                if (!laidOut) return;
             }
 
             if (FeetVisible) m_Progress = Vector3.Dot((lAnkle + rAnkle) * 0.5f - PathStart, PathDir) / PathLength;

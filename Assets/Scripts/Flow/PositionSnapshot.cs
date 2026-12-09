@@ -10,7 +10,18 @@ namespace PostureCheck
     /// </summary>
     public sealed class PositionSnapshot
     {
-        public enum Kind { Front, Side, Pose }
+        public enum Kind { Front, Side, Pose, Walk }
+
+        /// <summary>How one limb of a guided pose compared with its target when the picture was taken.</summary>
+        public struct SegmentCheck
+        {
+            /// <summary>Segment id as in config.json, e.g. "leftUpperArm".</summary>
+            public string segment;
+            /// <summary>Degrees from hanging down; NaN when the limb was not visible.</summary>
+            public float angle;
+            public float target;
+            public bool ok;
+        }
 
         /// <summary>Longest side of the stored picture, pixels (enough for full screen, small in memory).</summary>
         const int MaxSize = 960;
@@ -29,6 +40,10 @@ namespace PostureCheck
         public bool mirrored;
         /// <summary>Side view: the points on the side facing the camera.</summary>
         public BodyPoint nearEar, nearShoulder, nearHip;
+        /// <summary>Guided poses: which pose, how long it took (active seconds), and each target limb.</summary>
+        public AppConfig.PoseSettings pose;
+        public float poseSeconds;
+        public SegmentCheck[] segments = System.Array.Empty<SegmentCheck>();
 
         /// <summary>Copies the current frame and pose; null if there is no frame or no pose.</summary>
         public static PositionSnapshot Capture(FrontCamera camera, Measure measure, Kind kind, string caption, bool held = true)
